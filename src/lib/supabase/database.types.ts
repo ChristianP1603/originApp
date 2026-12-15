@@ -375,6 +375,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pinboard_posts": {
+                  Row: {
+                    "author_id": string,"body": string,"created_at": string,"group_id": string,"id": string,"pinned": boolean,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"body"?: string,"created_at"?: string,"group_id": string,"id"?: string,"pinned"?: boolean,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"group_id"?: string,"id"?: string,"pinned"?: boolean,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pinboard_posts_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pinboard_posts_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string,"id": string
