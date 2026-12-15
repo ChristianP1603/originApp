@@ -19,7 +19,11 @@ export async function createFlip7GameAction(
 ): Promise<ActionState> {
   const parsed = createFlip7GameSchema.safeParse({
     groupId: formData.get("groupId"),
-    playerIds: formData.getAll("playerIds"),
+    memberIds: formData.getAll("memberIds"),
+    guestNames: formData
+      .getAll("guestNames")
+      .map((n) => (typeof n === "string" ? n : ""))
+      .filter((n) => n.trim() !== ""),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
@@ -28,9 +32,13 @@ export async function createFlip7GameAction(
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_flip7_game", {
     p_group_id: parsed.data.groupId,
-    p_player_ids: parsed.data.playerIds,
+    p_member_ids: parsed.data.memberIds,
+    p_guest_names: parsed.data.guestNames,
     p_target_score: 200,
   });
+  if (error?.code === "23505") {
+    return { error: "Gastnamen müssen eindeutig sein." };
+  }
   if (error || !data) return { error: "Das Spiel konnte nicht gestartet werden." };
 
   redirect(`/g/${parsed.data.groupId}/flip7/${data}`);
@@ -53,7 +61,7 @@ export async function addFlip7RoundAction(
     return { error: "Das Spiel ist bereits beendet." };
   }
 
-  // One field per player: "score:<user id>".
+  // One field per player: "score:<player id>".
   const scores: Record<string, number> = {};
   for (const player of game.players) {
     const parsed = flip7PointsSchema.safeParse(formData.get(`score:${player.id}`));

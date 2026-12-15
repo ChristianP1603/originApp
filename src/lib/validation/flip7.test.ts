@@ -17,31 +17,65 @@ describe("flip7PointsSchema", () => {
 });
 
 describe("createFlip7GameSchema", () => {
-  it("accepts two to twelve distinct players", () => {
+  const groupId = id(100);
+
+  it("accepts members and guests together", () => {
     const r = createFlip7GameSchema.safeParse({
-      groupId: id(100),
-      playerIds: [id(1), id(2)],
+      groupId,
+      memberIds: [id(1)],
+      guestNames: ["  Oma Gerda "],
     });
     expect(r.success).toBe(true);
+    if (r.success) expect(r.data.guestNames).toEqual(["Oma Gerda"]);
   });
 
-  it("rejects one player and duplicates", () => {
+  it("needs at least two players in total", () => {
     expect(
-      createFlip7GameSchema.safeParse({ groupId: id(100), playerIds: [id(1)] })
+      createFlip7GameSchema.safeParse({ groupId, memberIds: [id(1)], guestNames: [] })
         .success,
     ).toBe(false);
     expect(
+      createFlip7GameSchema.safeParse({ groupId, memberIds: [], guestNames: ["A", "B"] })
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects duplicate members and duplicate guest names (case-insensitive)", () => {
+    expect(
       createFlip7GameSchema.safeParse({
-        groupId: id(100),
-        playerIds: [id(1), id(1)],
+        groupId,
+        memberIds: [id(1), id(1)],
+        guestNames: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      createFlip7GameSchema.safeParse({
+        groupId,
+        memberIds: [id(1)],
+        guestNames: ["Oma", "oma"],
       }).success,
     ).toBe(false);
   });
 
-  it("rejects more than twelve players", () => {
-    const playerIds = Array.from({ length: 13 }, (_, i) => id(i + 1));
+  it("rejects blank or too long guest names", () => {
     expect(
-      createFlip7GameSchema.safeParse({ groupId: id(100), playerIds }).success,
+      createFlip7GameSchema.safeParse({ groupId, memberIds: [id(1)], guestNames: ["  "] })
+        .success,
+    ).toBe(false);
+    expect(
+      createFlip7GameSchema.safeParse({
+        groupId,
+        memberIds: [id(1)],
+        guestNames: ["x".repeat(41)],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects more than twelve players in total", () => {
+    const memberIds = Array.from({ length: 10 }, (_, i) => id(i + 1));
+    expect(
+      createFlip7GameSchema.safeParse({ groupId, memberIds, guestNames: ["A", "B", "C"] })
+        .success,
     ).toBe(false);
   });
 });

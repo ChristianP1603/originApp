@@ -6,8 +6,8 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 import { buildGame } from "./flip7";
 
 const players = [
-  { id: "a", name: "Anna" },
-  { id: "b", name: "Ben" },
+  { id: "a", name: "Anna", isGuest: false },
+  { id: "b", name: "Oma", isGuest: true },
 ];
 
 describe("buildGame", () => {
@@ -19,10 +19,10 @@ describe("buildGame", () => {
       createdAt: "2026-12-15T00:00:00Z",
       players,
       scores: [
-        { round_number: 2, user_id: "a", points: 170 },
-        { round_number: 1, user_id: "a", points: 30 },
-        { round_number: 1, user_id: "b", points: 40 },
-        { round_number: 2, user_id: "b", points: 10 },
+        { round_number: 2, player_id: "a", points: 170 },
+        { round_number: 1, player_id: "a", points: 30 },
+        { round_number: 1, player_id: "b", points: 40 },
+        { round_number: 2, player_id: "b", points: 10 },
       ],
     });
 

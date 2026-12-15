@@ -72,6 +72,9 @@ export default async function Flip7GamePage({
                 {game.players.map((p) => (
                   <th key={p.id} className="px-2 py-2 text-right font-medium">
                     {p.name}
+                    {p.isGuest && (
+                      <span className="block text-xs font-normal">Gast</span>
+                    )}
                   </th>
                 ))}
               </tr>

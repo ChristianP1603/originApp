@@ -7,7 +7,8 @@ import {
   type Flip7Round,
 } from "@/lib/domain/flip7";
 
-export type Flip7Player = { id: string; name: string };
+/** `id` is the player row id (not the user id), so guests work like members. */
+export type Flip7Player = { id: string; name: string; isGuest: boolean };
 
 export type Flip7GameData = {
   id: string;
@@ -19,7 +20,21 @@ export type Flip7GameData = {
   result: Flip7Result;
 };
 
-type RawScore = { round_number: number; user_id: string; points: number };
+type RawScore = { round_number: number; player_id: string; points: number };
+
+type RawPlayer = {
+  id: string;
+  guest_name: string | null;
+  profiles: { display_name: string } | null;
+};
+
+function toPlayer(p: RawPlayer): Flip7Player {
+  return {
+    id: p.id,
+    name: p.profiles?.display_name ?? p.guest_name ?? "Unbekannt",
+    isGuest: p.profiles === null,
+  };
+}
 
 export function buildGame(input: {
   id: string;
@@ -32,7 +47,7 @@ export function buildGame(input: {
   const byRound = new Map<number, Record<string, number>>();
   for (const s of input.scores) {
     const round = byRound.get(s.round_number) ?? {};
-    round[s.user_id] = s.points;
+    round[s.player_id] = s.points;
     byRound.set(s.round_number, round);
   }
   const rounds: Flip7Round[] = [...byRound.entries()]
@@ -67,12 +82,12 @@ export const loadFlip7Game = cache(
     const [{ data: players }, { data: scores }] = await Promise.all([
       supabase
         .from("flip7_players")
-        .select("user_id, position, profiles!inner(display_name)")
+        .select("id, guest_name, position, profiles(display_name)")
         .eq("game_id", gameId)
         .order("position", { ascending: true }),
       supabase
         .from("flip7_scores")
-        .select("round_number, user_id, points")
+        .select("round_number, player_id, points")
         .eq("game_id", gameId),
     ]);
 
@@ -81,10 +96,7 @@ export const loadFlip7Game = cache(
       groupId: game.group_id,
       targetScore: game.target_score,
       createdAt: game.created_at,
-      players: (players ?? []).map((p) => ({
-        id: p.user_id,
-        name: p.profiles.display_name,
-      })),
+      players: (players ?? []).map(toPlayer),
       scores: scores ?? [],
     });
   },
@@ -114,12 +126,12 @@ export async function listFlip7Games(groupId: string): Promise<Flip7GameSummary[
   const [{ data: players }, { data: scores }] = await Promise.all([
     supabase
       .from("flip7_players")
-      .select("game_id, user_id, position, profiles!inner(display_name)")
+      .select("id, game_id, guest_name, position, profiles(display_name)")
       .in("game_id", ids)
       .order("position", { ascending: true }),
     supabase
       .from("flip7_scores")
-      .select("game_id, round_number, user_id, points")
+      .select("game_id, round_number, player_id, points")
       .in("game_id", ids),
   ]);
 
@@ -131,7 +143,7 @@ export async function listFlip7Games(groupId: string): Promise<Flip7GameSummary[
       createdAt: g.created_at,
       players: (players ?? [])
         .filter((p) => p.game_id === g.id)
-        .map((p) => ({ id: p.user_id, name: p.profiles.display_name })),
+        .map(toPlayer),
       scores: (scores ?? []).filter((s) => s.game_id === g.id),
     });
     const names = new Map(data.players.map((p) => [p.id, p.name]));
