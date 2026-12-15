@@ -5,6 +5,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, ExternalLink, MapPin, Pencil, Trash2 } from "lucide-react";
 import { isUuid, requireGroup } from "@/lib/auth/dal";
 import { loadEvent } from "@/lib/data/events";
+import { loadCoverUrls, loadPhotos } from "@/lib/data/photos";
+import { PhotoGrid } from "@/components/photos/photo-grid";
+import { PhotoUpload } from "@/components/photos/photo-upload";
 import {
   formatDateRange,
   formatWhen,
@@ -56,6 +59,11 @@ export default async function EventPage({
   if (!event) notFound();
 
   const canManage = canManageEvents(role);
+  const [photos, coverUrls] = await Promise.all([
+    loadPhotos(group.id, user.id, { eventId: event.id }),
+    loadCoverUrls([{ id: event.id, coverPhotoId: event.coverPhotoId }]),
+  ]);
+  const coverSrc = coverUrls.get(event.id) ?? event.coverImage;
   const names = new Map(event.members.map((m) => [m.id, m.name]));
   const nameOf = (id: string) => names.get(id) ?? "Ehemaliges Mitglied";
 
@@ -76,10 +84,10 @@ export default async function EventPage({
         Alle Events
       </Link>
 
-      {event.coverImage && (
+      {coverSrc && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={event.coverImage}
+          src={coverSrc}
           alt=""
           className="aspect-[2/1] w-full rounded-xl border object-cover"
         />
@@ -140,6 +148,26 @@ export default async function EventPage({
               <dd className="min-w-0">{pending.map((m) => m.name).join(", ") || "-"}</dd>
             </div>
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Fotos</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <PhotoUpload groupId={group.id} eventId={event.id} />
+          {photos.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Noch keine Fotos.</p>
+          ) : (
+            <PhotoGrid
+              groupId={group.id}
+              userId={user.id}
+              canModerate={canManage}
+              coverPhotoId={event.coverPhotoId}
+              photos={photos}
+            />
+          )}
         </CardContent>
       </Card>
 
