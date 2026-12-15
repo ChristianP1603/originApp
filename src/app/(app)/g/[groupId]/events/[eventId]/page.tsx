@@ -25,6 +25,7 @@ import {
   voteDateAction,
 } from "@/lib/actions/events";
 import { cn } from "@/lib/utils";
+import { ChoiceButtons as ChoiceButtonsClient } from "./choice-buttons";
 import { CommentForm, DateOptionForm, ProgramItemForm } from "./event-forms";
 
 export const metadata: Metadata = { title: "Event" };
@@ -35,45 +36,13 @@ const RESPONSE_LABEL: Record<Response, string> = {
   no: "Absage",
 };
 const RESPONSES: Response[] = ["yes", "maybe", "no"];
+const RESPONSE_OPTIONS = RESPONSES.map((r) => ({ value: r, label: RESPONSE_LABEL[r] }));
 
 const timeFormat = new Intl.DateTimeFormat("de-DE", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Europe/Berlin",
 });
-
-function ChoiceButtons({
-  action,
-  hidden,
-  current,
-}: {
-  action: (formData: FormData) => Promise<void>;
-  hidden: Record<string, string>;
-  current: Response | undefined;
-}) {
-  return (
-    <div className="flex gap-2">
-      {RESPONSES.map((r) => (
-        <form key={r} action={action} className="flex-1">
-          {Object.entries(hidden).map(([k, v]) => (
-            <input key={k} type="hidden" name={k} value={v} />
-          ))}
-          <input type="hidden" name="response" value={r} />
-          <Button
-            type="submit"
-            variant={current === r ? "default" : "outline"}
-            data-response={current === r ? r : undefined}
-            size="sm"
-            className="w-full"
-            aria-pressed={current === r}
-          >
-            {RESPONSE_LABEL[r]}
-          </Button>
-        </form>
-      ))}
-    </div>
-  );
-}
 
 export default async function EventPage({
   params,
@@ -150,7 +119,12 @@ export default async function EventPage({
           <CardTitle>Teilnahme</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <ChoiceButtons action={setRsvpAction} hidden={hidden} current={myRsvp} />
+          <ChoiceButtonsClient
+            action={setRsvpAction}
+            hidden={hidden}
+            current={myRsvp}
+            options={RESPONSE_OPTIONS}
+          />
           <dl className="flex flex-col gap-1 text-sm">
             {RESPONSES.map((r) => (
               <div key={r} className="flex gap-2">
@@ -194,10 +168,11 @@ export default async function EventPage({
                         {r?.leading ? " · vorne" : ""}
                       </p>
                     </div>
-                    <ChoiceButtons
+                    <ChoiceButtonsClient
                       action={voteDateAction}
                       hidden={{ ...hidden, optionId: o.id }}
                       current={mine}
+                      options={RESPONSE_OPTIONS}
                     />
                     {canManage && (
                       <div className="flex gap-2">

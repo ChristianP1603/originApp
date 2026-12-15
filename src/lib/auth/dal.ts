@@ -13,11 +13,17 @@ export type CurrentUser = {
  * Returns the signed-in user or redirects to the login page.
  * Memoised per request, so layouts and pages can call it freely.
  */
-export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
+const getUserId = cache(async (): Promise<string> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (error || !userId) redirect("/login");
+  return userId;
+});
+
+export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
+  const userId = await getUserId();
+  const supabase = await createClient();
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -49,16 +55,20 @@ export type GroupContext = {
  */
 export const requireGroup = cache(
   async (groupId: string): Promise<GroupContext> => {
-    const user = await getCurrentUser();
+    const userId = await getUserId();
     if (!isUuid(groupId)) notFound();
 
+    // Profile and membership do not depend on each other: one round trip.
     const supabase = await createClient();
-    const { data } = await supabase
-      .from("group_members")
-      .select("role, groups!inner(id, name)")
-      .eq("group_id", groupId)
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const [user, { data }] = await Promise.all([
+      getCurrentUser(),
+      supabase
+        .from("group_members")
+        .select("role, groups!inner(id, name)")
+        .eq("group_id", groupId)
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ]);
 
     if (!data) notFound();
 
