@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "event_comments": {
+            "calendar_tokens": {
+                  Row: {
+                    "created_at": string,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"token"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_tokens_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_comments": {
                   Row: {
                     "body": string,"created_at": string,"event_id": string,"group_id": string,"id": string,"user_id": string
                   }
@@ -149,14 +169,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "cover_image": string | null,"created_at": string,"created_by": string,"description": string,"end_date": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"status": Database["public"]['Enums']["event_status"],"title": string
+                    "cover_image": string | null,"created_at": string,"created_by": string,"description": string,"end_date": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_image"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string
+                    "cover_image"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "cover_image"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string
+                    "cover_image"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -381,6 +401,11 @@ isOneToOne: false
 "add_flip7_round":
 { Args: { "p_game_id": string,"p_scores": Json }; Returns: number
                            },
+"calendar_feed_events":
+{ Args: { "p_token": string }; Returns: {
+              "description": string,"end_date": string,"group_name": string,"id": string,"location_text": string,"location_url": string,"start_date": string,"title": string,"updated_at": string
+            }[]
+                           },
 "can_manage_event":
 { Args: { "p_event_id": string }; Returns: boolean
                            },
@@ -395,6 +420,9 @@ isOneToOne: false
                            },
 "delete_last_flip7_round":
 { Args: { "p_game_id": string }; Returns: undefined
+                           },
+"get_calendar_token":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "get_invite_preview":
 { Args: { "p_token": string }; Returns: {
@@ -415,6 +443,9 @@ isOneToOne: false
                            },
 "replace_last_flip7_round":
 { Args: { "p_game_id": string,"p_scores": Json }; Returns: number
+                           },
+"rotate_calendar_token":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "set_member_role":
 { Args: { "p_group_id": string,"p_role": Database["public"]['Enums']["group_role"],"p_user_id": string }; Returns: undefined

@@ -38,6 +38,8 @@ describe("isPublicPath", () => {
   it("matches exact paths and sub paths only", () => {
     expect(isPublicPath("/login")).toBe(true);
     expect(isPublicPath("/auth/callback")).toBe(true);
+    expect(isPublicPath("/kalender/abc")).toBe(true);
+    expect(isPublicPath("/kalenderx")).toBe(false);
     expect(isPublicPath("/loginx")).toBe(false);
     expect(isPublicPath("/gruppen")).toBe(false);
     expect(isPublicPath("/")).toBe(false);
