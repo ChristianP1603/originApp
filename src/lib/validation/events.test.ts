@@ -18,6 +18,8 @@ const base = {
   dateMode: "fixed" as const,
   startDate: "2026-12-17",
   endDate: "2026-12-20",
+  startTime: "",
+  endTime: "",
 };
 
 describe("eventFormSchema", () => {
@@ -102,5 +104,40 @@ describe("commentSchema", () => {
     expect(commentSchema.parse({ groupId, eventId, body: " Hi " }).body).toBe("Hi");
     expect(commentSchema.safeParse({ groupId, eventId, body: "  " }).success).toBe(false);
     expect(commentSchema.safeParse({ groupId, eventId, body: "x".repeat(2001) }).success).toBe(false);
+  });
+});
+
+describe("event times", () => {
+  it("keeps an event all-day without times", () => {
+    const r = eventFormSchema.parse(base);
+    expect(r).toMatchObject({ startTime: null, endTime: null });
+  });
+  it("accepts start and end time on one day", () => {
+    const r = eventFormSchema.parse({ ...base, endDate: "", startTime: "18:00", endTime: "22:30" });
+    expect(r).toMatchObject({ startTime: "18:00", endTime: "22:30" });
+  });
+  it("accepts a start time only", () => {
+    const r = eventFormSchema.parse({ ...base, startTime: "18:00" });
+    expect(r).toMatchObject({ startTime: "18:00", endTime: null });
+  });
+  it("rejects an end time without a start time", () => {
+    expect(eventFormSchema.safeParse({ ...base, endTime: "22:00" }).success).toBe(false);
+  });
+  it("rejects an end time that is not after the start on the same day", () => {
+    const same = { ...base, endDate: "2026-12-17", startTime: "18:00" };
+    expect(eventFormSchema.safeParse({ ...same, endTime: "18:00" }).success).toBe(false);
+    expect(eventFormSchema.safeParse({ ...same, endTime: "17:00" }).success).toBe(false);
+  });
+  it("allows an earlier end time on a later day", () => {
+    const r = eventFormSchema.safeParse({ ...base, startTime: "18:00", endTime: "10:00" });
+    expect(r.success).toBe(true);
+  });
+  it("rejects malformed times", () => {
+    expect(eventFormSchema.safeParse({ ...base, startTime: "25:00" }).success).toBe(false);
+    expect(eventFormSchema.safeParse({ ...base, startTime: "abc" }).success).toBe(false);
+  });
+  it("drops times for events with a date poll", () => {
+    const r = eventFormSchema.parse({ ...base, dateMode: "poll", startTime: "18:00" });
+    expect(r).toMatchObject({ startTime: null, endTime: null });
   });
 });

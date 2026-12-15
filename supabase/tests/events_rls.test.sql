@@ -1,7 +1,7 @@
 -- Events: RLS and constraints. Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(27);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a3', 'anna@example.com', '{"full_name":"Anna"}'),
@@ -34,6 +34,23 @@ select throws_ok($$ insert into public.events (group_id, title, status, created_
 select throws_ok($$ insert into public.events (group_id, title, start_date, end_date, created_by)
   select id, 'Rückwärts', '2026-12-20', '2026-12-17', '00000000-0000-0000-0000-0000000000b3' from g $$,
   '23514', null, 'end date cannot precede start date');
+
+select throws_ok($$ insert into public.events (group_id, title, start_date, end_date, end_time, created_by)
+  select id, 'Nur Ende', '2026-12-17', '2026-12-17', '20:00', '00000000-0000-0000-0000-0000000000b3' from g $$,
+  '23514', null, 'an end time needs a start time');
+
+select throws_ok($$ insert into public.events (group_id, title, start_date, end_date, start_time, end_time, created_by)
+  select id, 'Ende vor Start', '2026-12-17', '2026-12-17', '20:00', '19:00', '00000000-0000-0000-0000-0000000000b3' from g $$,
+  '23514', null, 'on one day the end time must be after the start time');
+
+select lives_ok($$ insert into public.events (group_id, title, start_date, end_date, start_time, end_time, created_by)
+  select id, 'Mehrtägig', '2026-12-17', '2026-12-18', '20:00', '10:00', '00000000-0000-0000-0000-0000000000b3' from g;
+  delete from public.events where title = 'Mehrtägig' $$,
+  'on several days the end time may be earlier than the start time');
+
+select throws_ok($$ insert into public.events (group_id, title, status, start_time, created_by)
+  select id, 'Zeit ohne Datum', 'planning', '20:00', '00000000-0000-0000-0000-0000000000b3' from g $$,
+  '23514', null, 'a time needs a date');
 
 select throws_ok($$ insert into public.events (group_id, title, start_date, end_date, location_url, created_by)
   select id, 'Link', '2026-12-17', '2026-12-17', 'javascript:alert(1)', '00000000-0000-0000-0000-0000000000b3' from g $$,

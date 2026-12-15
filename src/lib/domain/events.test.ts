@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatDateRange,
   formatDay,
+  formatWhen,
+  normalizeTime,
   groupProgramByDay,
   isValidDateRange,
   parseIsoDate,
@@ -167,5 +169,34 @@ describe("partitionEvents", () => {
   it("treats an event that ended yesterday as past", () => {
     const { past } = partitionEvents([ev("x", "2026-12-17", "2026-12-18")], "2026-12-19");
     expect(past).toHaveLength(1);
+  });
+});
+
+describe("normalizeTime", () => {
+  it("accepts HH:MM and HH:MM:SS", () => {
+    expect(normalizeTime("19:30")).toBe("19:30");
+    expect(normalizeTime("07:05:00")).toBe("07:05");
+    expect(normalizeTime("00:00")).toBe("00:00");
+  });
+  it("rejects everything else", () => {
+    for (const v of ["24:00", "12:60", "7:30", "abc", "", null, undefined]) {
+      expect(normalizeTime(v)).toBeNull();
+    }
+  });
+});
+
+describe("formatWhen", () => {
+  it("stays all-day without a start time", () => {
+    expect(formatWhen("2026-12-23", "2026-12-23", null, null)).toBe("23. Dezember 2026");
+    expect(formatWhen("2026-12-23", "2026-12-23", null, "20:00")).toBe("23. Dezember 2026");
+  });
+  it("shows a start time only", () => {
+    expect(formatWhen("2026-12-23", "2026-12-23", "18:00:00", null)).toBe("23. Dezember 2026, ab 18:00 Uhr");
+  });
+  it("shows start and end on one day", () => {
+    expect(formatWhen("2026-12-23", "2026-12-23", "18:00", "22:30")).toBe("23. Dezember 2026, 18:00 bis 22:30 Uhr");
+  });
+  it("handles multi-day events", () => {
+    expect(formatWhen("2026-12-17", "2026-12-20", "07:00", "18:00")).toBe("17.–20. Dezember 2026, ab 07:00 Uhr bis 18:00 Uhr");
   });
 });

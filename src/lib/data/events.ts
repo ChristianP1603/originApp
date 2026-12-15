@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { normalizeTime } from "@/lib/domain/events";
 import type { PollOption, ProgramItem, Response } from "@/lib/domain/events";
 
 export type EventSummary = {
@@ -9,6 +10,8 @@ export type EventSummary = {
   status: "planning" | "confirmed";
   startDate: string | null;
   endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
   locationText: string | null;
   coverImage: string | null;
   yesCount: number;
@@ -19,7 +22,7 @@ export async function listEvents(groupId: string): Promise<EventSummary[]> {
   const [{ data: events }, { data: rsvps }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, title, status, start_date, end_date, location_text, cover_image")
+      .select("id, title, status, start_date, end_date, start_time, end_time, location_text, cover_image")
       .eq("group_id", groupId),
     supabase.from("event_rsvps").select("event_id, response").eq("group_id", groupId),
   ]);
@@ -35,6 +38,8 @@ export async function listEvents(groupId: string): Promise<EventSummary[]> {
     status: e.status,
     startDate: e.start_date,
     endDate: e.end_date,
+    startTime: normalizeTime(e.start_time),
+    endTime: normalizeTime(e.end_time),
     locationText: e.location_text,
     coverImage: e.cover_image,
     yesCount: yes.get(e.id) ?? 0,
@@ -52,6 +57,8 @@ export type EventDetail = {
   status: "planning" | "confirmed";
   startDate: string | null;
   endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
   createdBy: string;
   members: { id: string; name: string }[];
   rsvps: { userId: string; response: Response }[];
@@ -67,7 +74,7 @@ export const loadEvent = cache(
     const { data: event } = await supabase
       .from("events")
       .select(
-        "id, group_id, title, description, location_text, location_url, cover_image, status, start_date, end_date, created_by",
+        "id, group_id, title, description, location_text, location_url, cover_image, status, start_date, end_date, start_time, end_time, created_by",
       )
       .eq("id", eventId)
       .eq("group_id", groupId)
@@ -110,6 +117,8 @@ export const loadEvent = cache(
       status: event.status,
       startDate: event.start_date,
       endDate: event.end_date,
+      startTime: normalizeTime(event.start_time),
+      endTime: normalizeTime(event.end_time),
       createdBy: event.created_by,
       members: (members.data ?? []).map((m) => ({
         id: m.user_id,

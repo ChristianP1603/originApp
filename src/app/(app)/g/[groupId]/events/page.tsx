@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Plus } from "lucide-react";
+import { CalendarPlus, ChevronRight, Plus } from "lucide-react";
 import { requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { listEvents, type EventSummary } from "@/lib/data/events";
-import { formatDateRange, partitionEvents } from "@/lib/domain/events";
+import { formatWhen, partitionEvents } from "@/lib/domain/events";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Events" };
@@ -16,7 +16,7 @@ function berlinToday(): string {
 function EventRow({ groupId, event }: { groupId: string; event: EventSummary }) {
   const when =
     event.startDate && event.endDate
-      ? formatDateRange(event.startDate, event.endDate)
+      ? formatWhen(event.startDate, event.endDate, event.startTime, event.endTime)
       : "Termin wird abgestimmt";
   return (
     <li>
@@ -60,6 +60,13 @@ export default async function EventsPage({ params }: PageProps<"/g/[groupId]/eve
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Events</h1>
+        <div className="flex gap-2">
+        <Button asChild variant="outline">
+          <Link href={`/g/${group.id}/events/kalender`}>
+            <CalendarPlus />
+            Kalender
+          </Link>
+        </Button>
         {canManageEvents(role) && (
           <Button asChild>
             <Link href={`/g/${group.id}/events/neu`}>
@@ -68,6 +75,7 @@ export default async function EventsPage({ params }: PageProps<"/g/[groupId]/eve
             </Link>
           </Button>
         )}
+        </div>
       </div>
 
       <section className="flex flex-col gap-2">

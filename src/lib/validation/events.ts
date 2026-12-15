@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidDateRange, parseIsoDate } from "@/lib/domain/events";
+import { isValidDateRange, normalizeTime, parseIsoDate } from "@/lib/domain/events";
 
 const isoDate = z
   .string()
@@ -49,9 +49,21 @@ export const eventFormSchema = z
     dateMode: z.enum(["fixed", "poll"]),
     startDate: z.string(),
     endDate: z.string(),
+    // Optional "HH:MM"; an empty start time means all-day.
+    startTime: z.string(),
+    endTime: z.string(),
   })
   .superRefine((v, ctx) => {
     if (v.dateMode === "fixed") {
+      const start = normalizeTime(v.startTime);
+      const end = normalizeTime(v.endTime);
+      if ((v.startTime !== "" && !start) || (v.endTime !== "" && !end)) {
+        ctx.addIssue({ code: "custom", path: ["startTime"], message: "Bitte gib eine gültige Uhrzeit ein." });
+      } else if (end && !start) {
+        ctx.addIssue({ code: "custom", path: ["endTime"], message: "Für eine Endzeit braucht es auch eine Startzeit." });
+      } else if (start && end && (v.endDate || v.startDate) === v.startDate && end <= start) {
+        ctx.addIssue({ code: "custom", path: ["endTime"], message: "Die Endzeit muss nach der Startzeit liegen." });
+      }
       if (!isValidDateRange(v.startDate, v.endDate || v.startDate)) {
         ctx.addIssue({
           code: "custom",
@@ -65,6 +77,9 @@ export const eventFormSchema = z
     ...v,
     startDate: v.dateMode === "fixed" ? v.startDate : null,
     endDate: v.dateMode === "fixed" ? v.endDate || v.startDate : null,
+    // Times only make sense with a fixed date; an end time needs a start time.
+    startTime: v.dateMode === "fixed" ? normalizeTime(v.startTime) : null,
+    endTime: v.dateMode === "fixed" && normalizeTime(v.startTime) ? normalizeTime(v.endTime) : null,
     status: (v.dateMode === "fixed" ? "confirmed" : "planning") as
       | "confirmed"
       | "planning",

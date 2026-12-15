@@ -15,6 +15,8 @@ export type EventFormValues = {
   dateMode: "fixed" | "poll";
   startDate: string;
   endDate: string;
+  startTime: string;
+  endTime: string;
 };
 
 export const EMPTY_EVENT: EventFormValues = {
@@ -25,6 +27,8 @@ export const EMPTY_EVENT: EventFormValues = {
   dateMode: "fixed",
   startDate: "",
   endDate: "",
+  startTime: "",
+  endTime: "",
 };
 
 export function EventForm({
@@ -84,6 +88,18 @@ export function EventForm({
               <Label htmlFor="endDate">Bis (optional)</Label>
               <Input id="endDate" name="endDate" type="date" defaultValue={initial.endDate} />
             </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="startTime">Uhrzeit von (optional)</Label>
+              <Input id="startTime" name="startTime" type="time" defaultValue={initial.startTime} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="endTime">Uhrzeit bis (optional)</Label>
+              <Input id="endTime" name="endTime" type="time" defaultValue={initial.endTime} />
+            </div>
+            <p className="col-span-2 text-xs text-muted-foreground">
+              Ohne Uhrzeit ist das Event ganztägig. Bei mehrtägigen Events gilt die Startzeit am
+              ersten und die Endzeit am letzten Tag.
+            </p>
           </div>
         )}
       </fieldset>

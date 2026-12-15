@@ -1,5 +1,5 @@
 /** Paths reachable without being signed in. */
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/auth/auth-code-error"];
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/auth/auth-code-error", "/kalender"];
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
