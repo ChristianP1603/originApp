@@ -160,3 +160,26 @@ export async function listFlip7Games(groupId: string): Promise<Flip7GameSummary[
     };
   });
 }
+
+/** Guest names used in earlier games of the group, most recent first, unique ignoring case. */
+export async function listRecentGuestNames(groupId: string, limit = 12): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("flip7_players")
+    .select("guest_name, flip7_games!inner(created_at)")
+    .eq("group_id", groupId)
+    .not("guest_name", "is", null)
+    .order("created_at", { referencedTable: "flip7_games", ascending: false })
+    .limit(200);
+
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const row of data ?? []) {
+    const name = row.guest_name?.trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    names.push(name);
+    if (names.length >= limit) break;
+  }
+  return names;
+}

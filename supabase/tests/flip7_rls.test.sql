@@ -1,7 +1,7 @@
 -- Flip 7: RPC behaviour and RLS. Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(27);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'anna@example.com', '{"full_name":"Anna"}'),
@@ -89,6 +89,12 @@ select throws_ok($$ select public.add_flip7_round((select id from game), pg_temp
 
 select lives_ok($$ select public.delete_last_flip7_round((select id from game)) $$, 'last round can be undone');
 select lives_ok($$ select public.add_flip7_round((select id from game), pg_temp.scores(5, 5, 5)) $$, 'game continues after undo');
+
+-- Correcting the last round -----------------------------------------------------------
+select is(public.replace_last_flip7_round((select id from game), pg_temp.scores(7, 8, 9)), 3, 'last round is replaced by a corrected one');
+select is((select sum(points)::int from public.flip7_scores where round_number = 3), 24, 'corrected scores are stored');
+select throws_ok($$ select public.replace_last_flip7_round((select id from game), pg_temp.scores(-1, 0, 0)) $$,
+  '22023', null, 'invalid correction is rejected');
 
 -- Outsider -------------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000d1');

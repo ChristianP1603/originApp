@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { requireGroup } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { listFlip7Games } from "@/lib/data/flip7";
+import { listFlip7Games, listRecentGuestNames } from "@/lib/data/flip7";
 import {
   Card,
   CardContent,
@@ -33,7 +33,10 @@ export default async function Flip7Page({
     .eq("group_id", group.id)
     .order("joined_at", { ascending: true });
 
-  const games = await listFlip7Games(group.id);
+  const [games, recentGuests] = await Promise.all([
+    listFlip7Games(group.id),
+    listRecentGuestNames(group.id),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,6 +54,7 @@ export default async function Flip7Page({
           <NewGameForm
             groupId={group.id}
             currentUserId={user.id}
+            recentGuests={recentGuests}
             members={(members ?? []).map((m) => ({
               id: m.user_id,
               name: m.profiles.display_name,
