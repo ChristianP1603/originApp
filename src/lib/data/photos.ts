@@ -41,16 +41,18 @@ export async function loadPhotos(
 
   let query = supabase
     .from("event_photos")
-    .select("id, event_id, uploaded_by, storage_path, created_at, events(title), profiles(display_name)")
+    .select("id, event_id, uploaded_by, storage_path, created_at, events!event_photos_event_id_group_id_fkey(title), profiles(display_name)")
     .eq("group_id", groupId)
     .order("created_at", { ascending: false })
     .limit(options.limit ?? 200);
   if (options.eventId) query = query.eq("event_id", options.eventId);
 
-  const [{ data: photos }, { data: likes }] = await Promise.all([
+  const [{ data: photos, error }, { data: likes }] = await Promise.all([
     query,
     supabase.from("photo_likes").select("photo_id, user_id").eq("group_id", groupId),
   ]);
+  // Never swallow this silently: an ambiguous embed once made all photos "disappear".
+  if (error) console.error("loadPhotos failed", error.code, error.message);
 
   const rows = photos ?? [];
   const urls = await signedUrls(rows.flatMap((p) => [p.storage_path, thumbPath(p.storage_path)]));

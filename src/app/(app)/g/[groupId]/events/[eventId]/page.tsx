@@ -7,6 +7,7 @@ import { isUuid, requireGroup } from "@/lib/auth/dal";
 import { loadEvent } from "@/lib/data/events";
 import { loadCoverUrls, loadPhotos } from "@/lib/data/photos";
 import { PhotoGrid } from "@/components/photos/photo-grid";
+import { LinkedText } from "@/components/linked-text";
 import { PhotoUpload } from "@/components/photos/photo-upload";
 import {
   formatDateRange,
@@ -119,7 +120,7 @@ export default async function EventPage({
           </p>
         )}
         {event.description && (
-          <p className="whitespace-pre-wrap break-words text-sm">{event.description}</p>
+          <LinkedText text={event.description} />
         )}
       </header>
 
@@ -254,9 +255,7 @@ export default async function EventPage({
                           {item.title}
                         </p>
                         {item.description && (
-                          <p className="whitespace-pre-wrap break-words text-muted-foreground">
-                            {item.description}
-                          </p>
+                          <LinkedText text={item.description} className="text-muted-foreground" />
                         )}
                       </div>
                       {canManage && (
@@ -300,7 +299,7 @@ export default async function EventPage({
                   <p className="text-xs text-muted-foreground">
                     {nameOf(c.userId)} · {timeFormat.format(new Date(c.createdAt))}
                   </p>
-                  <p className="whitespace-pre-wrap break-words text-sm">{c.body}</p>
+                  <LinkedText text={c.body} />
                 </div>
                 {(c.userId === user.id || canManageEvents(role)) && (
                   <form action={deleteCommentAction}>
