@@ -17,6 +17,7 @@ import {
   setMemberRoleAction,
 } from "@/lib/actions/groups";
 import { InviteCreator } from "./invite-creator";
+import { InviteLink } from "./invite-link";
 
 export const metadata: Metadata = { title: "Gruppe" };
 
@@ -116,9 +117,7 @@ export default async function GroupSettingsPage({
             <ul className="flex flex-col gap-3">
               {(invites ?? []).map((invite) => (
                 <li key={invite.id} className="flex flex-col gap-1 rounded-md border p-3">
-                  <code className="break-all text-xs">
-                    {`/einladung/${invite.token}`}
-                  </code>
+                  <InviteLink token={invite.token} />
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
                       Gültig bis {dateFormat.format(new Date(invite.expires_at))}
