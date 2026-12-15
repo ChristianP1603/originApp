@@ -41,7 +41,7 @@ export async function loadPhotos(
 
   let query = supabase
     .from("event_photos")
-    .select("id, event_id, uploaded_by, storage_path, created_at, events!event_photos_event_id_group_id_fkey(title), profiles(display_name)")
+    .select("id, event_id, uploaded_by, storage_path, created_at, events!event_photos_event_id_group_id_fkey(title), profiles!event_photos_uploaded_by_fkey(display_name)")
     .eq("group_id", groupId)
     .order("created_at", { ascending: false })
     .limit(options.limit ?? 200);
