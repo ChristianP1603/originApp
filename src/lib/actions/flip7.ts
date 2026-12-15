@@ -102,7 +102,7 @@ export async function addFlip7RoundAction(
       error:
         error.code === "P0001"
           ? "Das Spiel ist bereits beendet."
-          : "Die Runde konnte nicht gespeichert werden.",
+          : `Die Runde konnte nicht gespeichert werden (Fehler ${error.code ?? "unbekannt"}).`,
     };
   }
 

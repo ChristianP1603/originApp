@@ -34,7 +34,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
   };
 });
 
-export type GroupRole = "owner" | "admin" | "member";
+export type { GroupRole } from "./roles";
+import type { GroupRole } from "./roles";
 
 export type GroupContext = {
   group: { id: string; name: string };

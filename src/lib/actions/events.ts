@@ -106,16 +106,24 @@ export async function setRsvpAction(formData: FormData): Promise<void> {
   const { user } = await requireGroup(parsed.data.groupId);
 
   const supabase = await createClient();
-  await supabase.from("event_rsvps").upsert(
-    {
+  // No upsert: ON CONFLICT DO UPDATE would need update rights on the key
+  // columns, which are deliberately not granted. Update first, insert if new.
+  const { data: updated, error: updateError } = await supabase
+    .from("event_rsvps")
+    .update({ response: parsed.data.response, updated_at: new Date().toISOString() })
+    .eq("event_id", parsed.data.eventId)
+    .eq("user_id", user.id)
+    .select("event_id");
+  if (updateError) console.error("rsvp update failed", updateError.code);
+  if (!updateError && (updated ?? []).length === 0) {
+    const { error } = await supabase.from("event_rsvps").insert({
       event_id: parsed.data.eventId,
       group_id: parsed.data.groupId,
       user_id: user.id,
       response: parsed.data.response,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "event_id,user_id" },
-  );
+    });
+    if (error) console.error("rsvp insert failed", error.code);
+  }
   revalidatePath(eventPath(parsed.data.groupId, parsed.data.eventId));
 }
 
@@ -127,16 +135,24 @@ export async function voteDateAction(formData: FormData): Promise<void> {
   const { user } = await requireGroup(parsed.data.groupId);
 
   const supabase = await createClient();
-  await supabase.from("event_date_votes").upsert(
-    {
+  // Update first, insert if this is the first vote (see setRsvpAction).
+  const { data: updated, error: updateError } = await supabase
+    .from("event_date_votes")
+    .update({ response: parsed.data.response })
+    .eq("option_id", parsed.data.optionId)
+    .eq("user_id", user.id)
+    .select("option_id");
+  if (updateError) console.error("vote update failed", updateError.code);
+  if (!updateError && (updated ?? []).length === 0) {
+    const { error } = await supabase.from("event_date_votes").insert({
       option_id: parsed.data.optionId,
       event_id: parsed.data.eventId,
       group_id: parsed.data.groupId,
       user_id: user.id,
       response: parsed.data.response,
-    },
-    { onConflict: "option_id,user_id" },
-  );
+    });
+    if (error) console.error("vote insert failed", error.code);
+  }
   revalidatePath(eventPath(parsed.data.groupId, parsed.data.eventId));
 }
 

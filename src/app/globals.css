@@ -32,47 +32,47 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.985 0 0);
+  --background: oklch(0.975 0.008 255);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.47 0.16 262);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  --secondary: oklch(0.95 0.02 262);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.48 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent: oklch(0.94 0.03 262);
+  --accent-foreground: oklch(0.3 0.1 262);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
+  --border: oklch(0.9 0.012 262);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.6 0.14 262);
   --p0: #d9453a; --p1: #e07a2f; --p2: #b8891a; --p3: #2a8f4f;
   --p4: #25827d; --p5: #2860cc; --p6: #7c4fe0; --p7: #c24c8d;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: oklch(0.16 0.02 262);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.21 0.025 262);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
+  --primary: oklch(0.72 0.14 262);
+  --primary-foreground: oklch(0.16 0.03 262);
+  --secondary: oklch(0.28 0.03 262);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
+  --muted: oklch(0.28 0.03 262);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --accent: oklch(0.3 0.04 262);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.6 0.14 262);
   --p0: #ff6b5b; --p1: #ff9d52; --p2: #e8c257; --p3: #3fbf75;
   --p4: #3db3ad; --p5: #5c8dff; --p6: #a684ff; --p7: #ef7fbe;
 }
@@ -85,3 +85,8 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Answer buttons: the chosen answer gets its own colour. */
+[data-response="yes"] { background-color: #2a8f4f; border-color: #2a8f4f; color: #fff; }
+[data-response="maybe"] { background-color: #b8891a; border-color: #b8891a; color: #fff; }
+[data-response="no"] { background-color: #c0392b; border-color: #c0392b; color: #fff; }

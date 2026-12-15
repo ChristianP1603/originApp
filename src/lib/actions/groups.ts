@@ -10,6 +10,7 @@ import {
   inviteTokenSchema,
   removeMemberSchema,
   revokeInviteSchema,
+  setMemberRoleSchema,
 } from "@/lib/validation/groups";
 import type { ActionState } from "./result";
 
@@ -113,6 +114,27 @@ export async function removeMemberAction(formData: FormData): Promise<void> {
     .eq("user_id", parsed.data.userId);
 
   revalidatePath(`/g/${parsed.data.groupId}/einstellungen`);
+}
+
+export async function setMemberRoleAction(formData: FormData): Promise<void> {
+  await getCurrentUser();
+  const parsed = setMemberRoleSchema.safeParse({
+    groupId: formData.get("groupId"),
+    userId: formData.get("userId"),
+    role: formData.get("role"),
+  });
+  if (!parsed.success) return;
+
+  const supabase = await createClient();
+  // The RPC checks that the caller is the owner of the group.
+  const { error } = await supabase.rpc("set_member_role", {
+    p_group_id: parsed.data.groupId,
+    p_user_id: parsed.data.userId,
+    p_role: parsed.data.role,
+  });
+  if (error) console.error("set_member_role failed", error.code);
+
+  revalidatePath(`/g/${parsed.data.groupId}`, "layout");
 }
 
 export async function leaveGroupAction(formData: FormData): Promise<void> {

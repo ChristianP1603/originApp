@@ -1,3 +1,4 @@
+import { canManageEvents } from "@/lib/auth/roles";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isUuid, requireGroup } from "@/lib/auth/dal";
@@ -11,11 +12,11 @@ export default async function EditEventPage({
 }: PageProps<"/g/[groupId]/events/[eventId]/bearbeiten">) {
   const { groupId, eventId } = await params;
   if (!isUuid(eventId)) notFound();
-  const { group, role, user } = await requireGroup(groupId);
+  const { group, role } = await requireGroup(groupId);
   const event = await loadEvent(group.id, eventId);
   if (!event) notFound();
 
-  const canManage = event.createdBy === user.id || role === "owner" || role === "admin";
+  const canManage = canManageEvents(role);
   if (!canManage) notFound();
 
   return (

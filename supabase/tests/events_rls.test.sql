@@ -1,7 +1,7 @@
 -- Events: RLS and constraints. Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a3', 'anna@example.com', '{"full_name":"Anna"}'),
@@ -19,12 +19,12 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000a3');
 create temp table g as select public.create_group('Runde') as id;
 grant select on g to authenticated;
 reset role;
-insert into public.group_members (group_id, user_id)
-  select id, '00000000-0000-0000-0000-0000000000b3' from g;
+insert into public.group_members (group_id, user_id, role)
+  select id, '00000000-0000-0000-0000-0000000000b3', 'orga' from g;
 insert into public.group_members (group_id, user_id)
   select id, '00000000-0000-0000-0000-0000000000c3' from g;
 
--- Ben creates an event -----------------------------------------------------------
+-- Ben (orga) creates an event -----------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000b3');
 
 select throws_ok($$ insert into public.events (group_id, title, status, created_by)
@@ -52,12 +52,19 @@ with ins as (
 insert into ev select id, group_id from ins;
 grant select on ev to authenticated;
 
-select is((select count(*)::int from public.events), 1, 'member can create an event');
+select is((select count(*)::int from public.events), 1, 'orga can create an event');
 
 select lives_ok($$ insert into public.event_date_options (event_id, group_id, start_date, end_date)
   select id, group_id, '2026-12-17', '2026-12-20' from ev $$, 'creator adds a date option');
 select lives_ok($$ insert into public.event_program_items (event_id, group_id, day, title)
   select id, group_id, '2026-12-17', 'Anreise' from ev $$, 'creator adds a program item');
+
+-- Carla (plain member) cannot create events
+select pg_temp.login('00000000-0000-0000-0000-0000000000c3');
+select throws_ok($$ insert into public.events (group_id, title, status, created_by)
+  select id, 'Von Carla', 'planning', '00000000-0000-0000-0000-0000000000c3' from g $$,
+  '42501', null, 'plain member cannot create events');
+select pg_temp.login('00000000-0000-0000-0000-0000000000b3');
 
 -- Carla (plain member, not creator) ---------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000c3');
@@ -89,9 +96,9 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000a3');
 select lives_ok($$ select public.confirm_event_date((select id from public.event_date_options)) $$, 'admin confirms the date');
 select is((select status::text || ' ' || start_date::text from public.events), 'confirmed 2026-12-17', 'event is confirmed with the date');
 
--- Admin can delete comments of others
+-- Orga can delete comments of others
 delete from public.event_comments;
-select is((select count(*)::int from public.event_comments), 0, 'admin can delete comments');
+select is((select count(*)::int from public.event_comments), 0, 'orga can delete comments');
 
 -- Outsider -------------------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000d3');

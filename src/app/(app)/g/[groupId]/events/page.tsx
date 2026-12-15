@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
 import { requireGroup } from "@/lib/auth/dal";
+import { canManageEvents } from "@/lib/auth/roles";
 import { listEvents, type EventSummary } from "@/lib/data/events";
 import { formatDateRange, partitionEvents } from "@/lib/domain/events";
 import { Button } from "@/components/ui/button";
@@ -21,17 +22,29 @@ function EventRow({ groupId, event }: { groupId: string; event: EventSummary }) 
     <li>
       <Link
         href={`/g/${groupId}/events/${event.id}`}
-        className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-accent"
+        className="group block overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
       >
-        <div className="min-w-0">
-          <p className="truncate font-medium">{event.title}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {when}
-            {event.locationText ? ` · ${event.locationText}` : ""}
-            {event.yesCount > 0 ? ` · ${event.yesCount} Zusagen` : ""}
-          </p>
+        {event.coverImage && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={event.coverImage}
+            alt=""
+            className="aspect-[2/1] w-full object-cover"
+            loading="lazy"
+          />
+        )}
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-lg font-semibold">{event.title}</p>
+            <p className="truncate text-sm text-primary">{when}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {event.locationText ?? ""}
+              {event.locationText && event.yesCount > 0 ? " · " : ""}
+              {event.yesCount > 0 ? `${event.yesCount} Zusagen` : ""}
+            </p>
+          </div>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
         </div>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>
   );
@@ -39,7 +52,7 @@ function EventRow({ groupId, event }: { groupId: string; event: EventSummary }) 
 
 export default async function EventsPage({ params }: PageProps<"/g/[groupId]/events">) {
   const { groupId } = await params;
-  const { group } = await requireGroup(groupId);
+  const { group, role } = await requireGroup(groupId);
   const events = await listEvents(group.id);
   const { upcoming, past } = partitionEvents(events, berlinToday());
 
@@ -47,12 +60,14 @@ export default async function EventsPage({ params }: PageProps<"/g/[groupId]/eve
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Events</h1>
-        <Button asChild>
-          <Link href={`/g/${group.id}/events/neu`}>
-            <Plus />
-            Neues Event
-          </Link>
-        </Button>
+        {canManageEvents(role) && (
+          <Button asChild>
+            <Link href={`/g/${group.id}/events/neu`}>
+              <Plus />
+              Neues Event
+            </Link>
+          </Button>
+        )}
       </div>
 
       <section className="flex flex-col gap-2">

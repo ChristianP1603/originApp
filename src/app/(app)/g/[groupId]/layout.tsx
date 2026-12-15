@@ -11,7 +11,7 @@ export default async function GroupLayout({
   return (
     <>
       <div className="border-b bg-card">
-        <p className="mx-auto w-full max-w-3xl truncate px-4 py-2 text-sm text-muted-foreground">
+        <p className="mx-auto w-full max-w-3xl truncate px-4 py-2 text-base font-semibold">
           {group.name}
         </p>
       </div>

@@ -1,3 +1,4 @@
+import { canManageEvents } from "@/lib/auth/roles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,6 +62,7 @@ function ChoiceButtons({
           <Button
             type="submit"
             variant={current === r ? "default" : "outline"}
+            data-response={current === r ? r : undefined}
             size="sm"
             className="w-full"
             aria-pressed={current === r}
@@ -83,7 +85,7 @@ export default async function EventPage({
   const event = await loadEvent(group.id, eventId);
   if (!event) notFound();
 
-  const canManage = event.createdBy === user.id || role === "owner" || role === "admin";
+  const canManage = canManageEvents(role);
   const names = new Map(event.members.map((m) => [m.id, m.name]));
   const nameOf = (id: string) => names.get(id) ?? "Ehemaliges Mitglied";
 
@@ -103,6 +105,15 @@ export default async function EventPage({
         <ArrowLeft className="size-4" />
         Alle Events
       </Link>
+
+      {event.coverImage && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={event.coverImage}
+          alt=""
+          className="aspect-[2/1] w-full rounded-xl border object-cover"
+        />
+      )}
 
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">{event.title}</h1>
@@ -287,7 +298,7 @@ export default async function EventPage({
                   </p>
                   <p className="whitespace-pre-wrap break-words text-sm">{c.body}</p>
                 </div>
-                {(c.userId === user.id || role === "owner" || role === "admin") && (
+                {(c.userId === user.id || canManageEvents(role)) && (
                   <form action={deleteCommentAction}>
                     <input type="hidden" name="groupId" value={group.id} />
                     <input type="hidden" name="eventId" value={event.id} />
