@@ -8,12 +8,15 @@ import { SubmitButton } from "@/components/form-submit";
 import { createPollAction } from "@/lib/actions/pinboard";
 import type { ActionState } from "@/lib/actions/result";
 
-export function PollForm({ groupId }: { groupId: string }) {
+export function PollForm({ groupId, onDone }: { groupId: string; onDone?: () => void }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action] = useActionState(
     async (prev: ActionState, formData: FormData) => {
       const result = await createPollAction(prev, formData);
-      if (!result?.error) formRef.current?.reset();
+      if (!result?.error) {
+        formRef.current?.reset();
+        onDone?.();
+      }
       return result;
     },
     undefined,

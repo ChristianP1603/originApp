@@ -13,9 +13,9 @@ import {
   setPollClosedAction,
   togglePinAction,
 } from "@/lib/actions/pinboard";
-import { PollForm } from "./poll-form";
+import Link from "next/link";
+import { NewMenu } from "./new-menu";
 import { PollOptions } from "./poll-options";
-import { PostForm } from "./post-form";
 
 export const metadata: Metadata = { title: "Pinnwand" };
 
@@ -47,8 +47,10 @@ function LinkedText({ text }: { text: string }) {
   );
 }
 
-export default async function PinboardPage({ params }: PageProps<"/g/[groupId]/pinnwand">) {
+export default async function PinboardPage({ params, searchParams }: PageProps<"/g/[groupId]/pinnwand">) {
   const { groupId } = await params;
+  const { alle } = await searchParams;
+  const showAll = alle === "1";
   const { group, role, user } = await requireGroup(groupId);
   const canPost = canManageEvents(role);
 
@@ -75,7 +77,16 @@ export default async function PinboardPage({ params }: PageProps<"/g/[groupId]/p
       .eq("group_id", group.id),
   ]);
 
-  const polls = (pollRows ?? []).map((poll) => {
+  const recentLimit = new Date().getTime() - 30 * 24 * 60 * 60 * 1000;
+  const allPosts = posts ?? [];
+  const visiblePosts = showAll
+    ? allPosts
+    : allPosts.filter((p) => p.pinned || new Date(p.created_at).getTime() >= recentLimit);
+  const visiblePollRows = (pollRows ?? []).filter((p) => showAll || !p.closed);
+  const hiddenCount =
+    allPosts.length - visiblePosts.length + (pollRows ?? []).length - visiblePollRows.length;
+
+  const polls = visiblePollRows.map((poll) => {
     const optionRows = [...poll.poll_options].sort((a, b) => a.position - b.position);
     const pollVotes = (voteRows ?? []).filter((v) => v.poll_id === poll.id);
     const votes = pollVotes.map((v) => ({ optionId: v.option_id, userId: v.user_id }));
@@ -104,21 +115,14 @@ export default async function PinboardPage({ params }: PageProps<"/g/[groupId]/p
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Pinnwand</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Pinnwand</h1>
+        {canPost && <NewMenu groupId={group.id} />}
+      </div>
 
-      {(polls.length > 0 || canPost) && (
+      {polls.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Umfragen</h2>
-          {canPost && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Neue Umfrage</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <PollForm groupId={group.id} />
-              </CardContent>
-            </Card>
-          )}
           {polls.map((poll) => (
             <Card key={poll.id} className={poll.closed ? "opacity-80" : undefined}>
               <CardHeader className="gap-1">
@@ -166,23 +170,12 @@ export default async function PinboardPage({ params }: PageProps<"/g/[groupId]/p
 
       <h2 className="text-lg font-semibold">Beiträge</h2>
 
-      {canPost && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Neuer Beitrag</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <PostForm groupId={group.id} />
-          </CardContent>
-        </Card>
-      )}
-
-      {(posts ?? []).length === 0 && (
-        <p className="text-sm text-muted-foreground">Noch keine Beiträge.</p>
+      {visiblePosts.length === 0 && (
+        <p className="text-sm text-muted-foreground">Keine aktuellen Beiträge.</p>
       )}
 
       <ul className="flex flex-col gap-3">
-        {(posts ?? []).map((p) => (
+        {visiblePosts.map((p) => (
           <li key={p.id}>
             <Card className={p.pinned ? "border-primary/50" : undefined}>
               <CardHeader className="gap-1">
@@ -224,6 +217,18 @@ export default async function PinboardPage({ params }: PageProps<"/g/[groupId]/p
           </li>
         ))}
       </ul>
+
+      {showAll ? (
+        <Link href="?" className="text-sm text-primary underline underline-offset-4">
+          Nur aktuelle Einträge anzeigen
+        </Link>
+      ) : (
+        hiddenCount > 0 && (
+          <Link href="?alle=1" className="text-sm text-primary underline underline-offset-4">
+            Ältere und beendete Einträge anzeigen ({hiddenCount})
+          </Link>
+        )
+      )}
     </div>
   );
 }
