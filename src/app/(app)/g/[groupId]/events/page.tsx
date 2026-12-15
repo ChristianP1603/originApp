@@ -4,6 +4,7 @@ import { CalendarPlus, ChevronRight, Plus } from "lucide-react";
 import { requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { listEvents, type EventSummary } from "@/lib/data/events";
+import { loadCoverUrls } from "@/lib/data/photos";
 import { formatWhen, partitionEvents } from "@/lib/domain/events";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +14,16 @@ function berlinToday(): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
 }
 
-function EventRow({ groupId, event }: { groupId: string; event: EventSummary }) {
+function EventRow({
+  groupId,
+  event,
+  coverUrl,
+}: {
+  groupId: string;
+  event: EventSummary;
+  coverUrl: string | undefined;
+}) {
+  const cover = coverUrl ?? event.coverImage;
   const when =
     event.startDate && event.endDate
       ? formatWhen(event.startDate, event.endDate, event.startTime, event.endTime)
@@ -24,10 +34,10 @@ function EventRow({ groupId, event }: { groupId: string; event: EventSummary }) 
         href={`/g/${groupId}/events/${event.id}`}
         className="group block overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
       >
-        {event.coverImage && (
+        {cover && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={event.coverImage}
+            src={cover}
             alt=""
             className="aspect-[2/1] w-full object-cover"
             loading="lazy"
@@ -54,6 +64,7 @@ export default async function EventsPage({ params }: PageProps<"/g/[groupId]/eve
   const { groupId } = await params;
   const { group, role } = await requireGroup(groupId);
   const events = await listEvents(group.id);
+  const coverUrls = await loadCoverUrls(events);
   const { upcoming, past } = partitionEvents(events, berlinToday());
 
   return (
@@ -85,7 +96,7 @@ export default async function EventsPage({ params }: PageProps<"/g/[groupId]/eve
         ) : (
           <ul className="flex flex-col gap-2">
             {upcoming.map((e) => (
-              <EventRow key={e.id} groupId={group.id} event={e} />
+              <EventRow key={e.id} groupId={group.id} event={e} coverUrl={coverUrls.get(e.id)} />
             ))}
           </ul>
         )}
@@ -96,7 +107,7 @@ export default async function EventsPage({ params }: PageProps<"/g/[groupId]/eve
           <h2 className="text-lg font-semibold">Vergangen</h2>
           <ul className="flex flex-col gap-2">
             {past.map((e) => (
-              <EventRow key={e.id} groupId={group.id} event={e} />
+              <EventRow key={e.id} groupId={group.id} event={e} coverUrl={coverUrls.get(e.id)} />
             ))}
           </ul>
         </section>

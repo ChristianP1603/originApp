@@ -121,6 +121,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_photos": {
+                  Row: {
+                    "created_at": string,"event_id": string,"group_id": string,"id": string,"storage_path": string,"uploaded_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"group_id": string,"id"?: string,"storage_path": string,"uploaded_by": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"group_id"?: string,"id"?: string,"storage_path"?: string,"uploaded_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_photos_event_id_group_id_fkey"
+      columns: ["event_id","group_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "event_photos_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_program_items": {
                   Row: {
                     "day": string,"description": string,"event_id": string,"group_id": string,"id": string,"is_alternative": boolean,"position": number,"title": string
@@ -169,17 +195,23 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "cover_image": string | null,"created_at": string,"created_by": string,"description": string,"end_date": string | null,"end_time": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"start_time": string | null,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string
+                    "cover_image": string | null,"cover_photo_id": string | null,"created_at": string,"created_by": string,"description": string,"end_date": string | null,"end_time": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"start_time": string | null,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_image"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"end_time"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string
+                    "cover_image"?: string | null,"cover_photo_id"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"end_time"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "cover_image"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"end_time"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string
+                    "cover_image"?: string | null,"cover_photo_id"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"end_time"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "events_cover_photo_fk"
+      columns: ["cover_photo_id","id"]
+isOneToOne: false
+      referencedRelation: "event_photos"
+      referencedColumns: ["id","event_id"]
+    },{
       foreignKeyName: "events_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -375,6 +407,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"photo_likes": {
+                  Row: {
+                    "created_at": string,"group_id": string,"photo_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"photo_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"photo_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "photo_likes_photo_id_fkey"
+      columns: ["photo_id"]
+isOneToOne: false
+      referencedRelation: "event_photos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "photo_likes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pinboard_posts": {
                   Row: {
                     "author_id": string,"body": string,"created_at": string,"group_id": string,"id": string,"pinned": boolean,"title": string,"updated_at": string
@@ -556,6 +614,9 @@ isOneToOne: false
                            },
 "shares_group_with":
 { Args: { "p_user_id": string }; Returns: boolean
+                           },
+"storage_path_group":
+{ Args: { "p_name": string }; Returns: string
                            }
           }
           Enums: {

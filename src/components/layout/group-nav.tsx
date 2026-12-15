@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { BarChart3, CalendarDays, Pin, Settings, Spade, Wallet } from "lucide-react";
+import { BarChart3, CalendarDays, Images, Pin, Settings, Spade, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { segment: "pinnwand", label: "Pinnwand", icon: Pin },
   { segment: "events", label: "Events", icon: CalendarDays },
+  { segment: "fotos", label: "Fotos", icon: Images },
   { segment: "ausgaben", label: "Ausgaben", icon: Wallet },
   { segment: "flip7", label: "Flip 7", icon: Spade },
   { segment: "statistiken", label: "Statistiken", icon: BarChart3 },
@@ -23,11 +24,11 @@ export function GroupNav({ groupId }: { groupId: string }) {
       aria-label="Module"
       className="fixed inset-x-0 bottom-0 z-10 border-t bg-card pb-[env(safe-area-inset-bottom)] sm:static sm:border-t-0 sm:border-b sm:pb-0"
     >
-      <ul className="mx-auto flex w-full max-w-3xl">
+      <ul className="mx-auto flex w-full max-w-3xl overflow-x-auto">
         {ITEMS.map(({ segment, label, icon: Icon }) => {
           const isActive = active === segment;
           return (
-            <li key={segment} className="flex-1">
+            <li key={segment} className="min-w-[4.25rem] flex-1">
               <Link
                 href={`/g/${groupId}/${segment}`}
                 aria-current={isActive ? "page" : undefined}
