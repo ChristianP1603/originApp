@@ -1,13 +1,95 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/layout/module-placeholder";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { requireGroup } from "@/lib/auth/dal";
+import { createClient } from "@/lib/supabase/server";
+import { listFlip7Games } from "@/lib/data/flip7";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { NewGameForm } from "./new-game-form";
 
 export const metadata: Metadata = { title: "Flip 7" };
 
-export default function Page() {
+const dateFormat = new Intl.DateTimeFormat("de-DE", {
+  dateStyle: "medium",
+  timeZone: "Europe/Berlin",
+});
+
+export default async function Flip7Page({
+  params,
+}: PageProps<"/g/[groupId]/flip7">) {
+  const { groupId } = await params;
+  const { group, user } = await requireGroup(groupId);
+  const supabase = await createClient();
+
+  const { data: members } = await supabase
+    .from("group_members")
+    .select("user_id, profiles!inner(display_name)")
+    .eq("group_id", group.id)
+    .order("joined_at", { ascending: true });
+
+  const games = await listFlip7Games(group.id);
+
   return (
-    <ModulePlaceholder
-      title="Flip 7"
-      description="Punkte für das Kartenspiel Flip 7 mitschreiben."
-    />
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Flip 7</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Neues Spiel</CardTitle>
+          <CardDescription>
+            Wähle die Mitspieler. Das Spiel endet nach der Runde, in der jemand
+            200 Punkte erreicht.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <NewGameForm
+            groupId={group.id}
+            currentUserId={user.id}
+            members={(members ?? []).map((m) => ({
+              id: m.user_id,
+              name: m.profiles.display_name,
+            }))}
+          />
+        </CardContent>
+      </Card>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Spiele</h2>
+        {games.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Noch keine Spiele.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {games.map((g) => (
+              <li key={g.id}>
+                <Link
+                  href={`/g/${group.id}/flip7/${g.id}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-accent"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {g.playerNames.join(", ")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {dateFormat.format(new Date(g.createdAt))} · {g.roundCount}{" "}
+                      {g.roundCount === 1 ? "Runde" : "Runden"} ·{" "}
+                      {g.finished
+                        ? `Sieg: ${g.winnerNames.join(" und ")}`
+                        : "läuft"}
+                    </p>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

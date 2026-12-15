@@ -1,0 +1,121 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser, requireGroup } from "@/lib/auth/dal";
+import { loadFlip7Game } from "@/lib/data/flip7";
+import { validateRound } from "@/lib/domain/flip7";
+import {
+  createFlip7GameSchema,
+  flip7GameRefSchema,
+  flip7PointsSchema,
+} from "@/lib/validation/flip7";
+import type { ActionState } from "./result";
+
+export async function createFlip7GameAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = createFlip7GameSchema.safeParse({
+    groupId: formData.get("groupId"),
+    playerIds: formData.getAll("playerIds"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  await requireGroup(parsed.data.groupId);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_flip7_game", {
+    p_group_id: parsed.data.groupId,
+    p_player_ids: parsed.data.playerIds,
+    p_target_score: 200,
+  });
+  if (error || !data) return { error: "Das Spiel konnte nicht gestartet werden." };
+
+  redirect(`/g/${parsed.data.groupId}/flip7/${data}`);
+}
+
+export async function addFlip7RoundAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const ref = flip7GameRefSchema.safeParse({
+    groupId: formData.get("groupId"),
+    gameId: formData.get("gameId"),
+  });
+  if (!ref.success) return { error: "Ungültiges Spiel." };
+
+  await requireGroup(ref.data.groupId);
+  const game = await loadFlip7Game(ref.data.groupId, ref.data.gameId);
+  if (!game) return { error: "Spiel nicht gefunden." };
+  if (game.result.status === "finished") {
+    return { error: "Das Spiel ist bereits beendet." };
+  }
+
+  // One field per player: "score:<user id>".
+  const scores: Record<string, number> = {};
+  for (const player of game.players) {
+    const parsed = flip7PointsSchema.safeParse(formData.get(`score:${player.id}`));
+    if (!parsed.success) {
+      return { error: `${player.name}: ${parsed.error.issues[0].message}` };
+    }
+    scores[player.id] = parsed.data;
+  }
+
+  const validation = validateRound(
+    game.players.map((p) => p.id),
+    scores,
+  );
+  if (!validation.ok) return { error: "Die Eingabe ist unvollständig." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_flip7_round", {
+    p_game_id: game.id,
+    p_scores: validation.scores,
+  });
+  if (error) {
+    return {
+      error:
+        error.code === "P0001"
+          ? "Das Spiel ist bereits beendet."
+          : "Die Runde konnte nicht gespeichert werden.",
+    };
+  }
+
+  revalidatePath(`/g/${game.groupId}/flip7/${game.id}`);
+  return undefined;
+}
+
+export async function undoFlip7RoundAction(formData: FormData): Promise<void> {
+  const ref = flip7GameRefSchema.safeParse({
+    groupId: formData.get("groupId"),
+    gameId: formData.get("gameId"),
+  });
+  if (!ref.success) return;
+  await requireGroup(ref.data.groupId);
+
+  const supabase = await createClient();
+  await supabase.rpc("delete_last_flip7_round", { p_game_id: ref.data.gameId });
+  revalidatePath(`/g/${ref.data.groupId}/flip7/${ref.data.gameId}`);
+}
+
+export async function deleteFlip7GameAction(formData: FormData): Promise<void> {
+  await getCurrentUser();
+  const ref = flip7GameRefSchema.safeParse({
+    groupId: formData.get("groupId"),
+    gameId: formData.get("gameId"),
+  });
+  if (!ref.success) return;
+  await requireGroup(ref.data.groupId);
+
+  // RLS: only the creator or a group admin may delete.
+  const supabase = await createClient();
+  await supabase
+    .from("flip7_games")
+    .delete()
+    .eq("id", ref.data.gameId)
+    .eq("group_id", ref.data.groupId);
+
+  redirect(`/g/${ref.data.groupId}/flip7`);
+}

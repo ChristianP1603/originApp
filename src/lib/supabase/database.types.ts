@@ -23,7 +23,117 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "group_invites": {
+            "flip7_games": {
+                  Row: {
+                    "created_at": string,"created_by": string,"group_id": string,"id": string,"target_score": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"group_id": string,"id"?: string,"target_score"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"group_id"?: string,"id"?: string,"target_score"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "flip7_games_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "flip7_games_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"flip7_players": {
+                  Row: {
+                    "game_id": string,"group_id": string,"position": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": string,"group_id": string,"position": number,"user_id": string
+                  }
+                  Update: {
+                    "game_id"?: string,"group_id"?: string,"position"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "flip7_players_game_id_group_id_fkey"
+      columns: ["game_id","group_id"]
+isOneToOne: false
+      referencedRelation: "flip7_games"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "flip7_players_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"flip7_rounds": {
+                  Row: {
+                    "created_at": string,"created_by": string,"game_id": string,"group_id": string,"round_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"game_id": string,"group_id": string,"round_number": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"game_id"?: string,"group_id"?: string,"round_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "flip7_rounds_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "flip7_rounds_game_id_group_id_fkey"
+      columns: ["game_id","group_id"]
+isOneToOne: false
+      referencedRelation: "flip7_games"
+      referencedColumns: ["id","group_id"]
+    }
+                  ]
+                },"flip7_scores": {
+                  Row: {
+                    "game_id": string,"group_id": string,"points": number,"round_number": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": string,"group_id": string,"points": number,"round_number": number,"user_id": string
+                  }
+                  Update: {
+                    "game_id"?: string,"group_id"?: string,"points"?: number,"round_number"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "flip7_scores_game_id_group_id_fkey"
+      columns: ["game_id","group_id"]
+isOneToOne: false
+      referencedRelation: "flip7_games"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "flip7_scores_game_id_round_number_fkey"
+      columns: ["game_id","round_number"]
+isOneToOne: false
+      referencedRelation: "flip7_rounds"
+      referencedColumns: ["game_id","round_number"]
+    },{
+      foreignKeyName: "flip7_scores_game_id_user_id_fkey"
+      columns: ["game_id","user_id"]
+isOneToOne: false
+      referencedRelation: "flip7_players"
+      referencedColumns: ["game_id","user_id"]
+    }
+                  ]
+                },"group_invites": {
                   Row: {
                     "created_at": string,"created_by": string,"expires_at": string,"group_id": string,"id": string,"revoked_at": string | null,"token": string
                   }
@@ -118,8 +228,17 @@ isOneToOne: false
             "accept_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"add_flip7_round":
+{ Args: { "p_game_id": string,"p_scores": Json }; Returns: number
+                           },
+"create_flip7_game":
+{ Args: { "p_group_id": string,"p_player_ids": (string)[],"p_target_score"?: number }; Returns: string
+                           },
 "create_group":
 { Args: { "p_name": string }; Returns: string
+                           },
+"delete_last_flip7_round":
+{ Args: { "p_game_id": string }; Returns: undefined
                            },
 "get_invite_preview":
 { Args: { "p_token": string }; Returns: {
@@ -131,6 +250,9 @@ isOneToOne: false
                            },
 "is_group_member":
 { Args: { "p_group_id": string }; Returns: boolean
+                           },
+"is_member_of_group":
+{ Args: { "p_group_id": string,"p_user_id": string }; Returns: boolean
                            },
 "shares_group_with":
 { Args: { "p_user_id": string }; Returns: boolean
