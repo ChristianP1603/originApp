@@ -8,12 +8,15 @@ import { SubmitButton } from "@/components/form-submit";
 import { createPostAction } from "@/lib/actions/pinboard";
 import type { ActionState } from "@/lib/actions/result";
 
-export function PostForm({ groupId }: { groupId: string }) {
+export function PostForm({ groupId, onDone }: { groupId: string; onDone?: () => void }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action] = useActionState(
     async (prev: ActionState, formData: FormData) => {
       const result = await createPostAction(prev, formData);
-      if (!result?.error) formRef.current?.reset();
+      if (!result?.error) {
+        formRef.current?.reset();
+        onDone?.();
+      }
       return result;
     },
     undefined,
