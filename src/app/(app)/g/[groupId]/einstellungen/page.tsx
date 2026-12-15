@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireGroup } from "@/lib/auth/dal";
+import { ROLE_LABEL, canAdministerGroup, canAssignRoles } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,12 +10,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { leaveGroupAction, removeMemberAction, revokeInviteAction } from "@/lib/actions/groups";
+import {
+  leaveGroupAction,
+  removeMemberAction,
+  revokeInviteAction,
+  setMemberRoleAction,
+} from "@/lib/actions/groups";
 import { InviteCreator } from "./invite-creator";
 
 export const metadata: Metadata = { title: "Gruppe" };
 
-const ROLE_LABEL = { owner: "Besitzer", admin: "Admin", member: "Mitglied" } as const;
 
 const dateFormat = new Intl.DateTimeFormat("de-DE", {
   dateStyle: "medium",
@@ -27,7 +32,8 @@ export default async function GroupSettingsPage({
 }: PageProps<"/g/[groupId]/einstellungen">) {
   const { groupId } = await params;
   const { group, role, user } = await requireGroup(groupId);
-  const isAdmin = role === "owner" || role === "admin";
+  const isAdmin = canAdministerGroup(role);
+  const canAssign = canAssignRoles(role);
 
   const supabase = await createClient();
 
@@ -67,7 +73,21 @@ export default async function GroupSettingsPage({
                   </p>
                   <p className="text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</p>
                 </div>
-                {isAdmin && m.role === "member" && (
+                {canAssign && (m.role === "member" || m.role === "orga") && (
+                  <form action={setMemberRoleAction}>
+                    <input type="hidden" name="groupId" value={group.id} />
+                    <input type="hidden" name="userId" value={m.user_id} />
+                    <input
+                      type="hidden"
+                      name="role"
+                      value={m.role === "orga" ? "member" : "orga"}
+                    />
+                    <Button type="submit" variant="outline" size="sm">
+                      {m.role === "orga" ? "Orga entziehen" : "Zu Orga machen"}
+                    </Button>
+                  </form>
+                )}
+                {isAdmin && (m.role === "member" || m.role === "orga") && (
                   <form action={removeMemberAction}>
                     <input type="hidden" name="groupId" value={group.id} />
                     <input type="hidden" name="userId" value={m.user_id} />

@@ -28,6 +28,12 @@ export const revokeInviteSchema = z.object({
   inviteId: z.uuid(),
 });
 
+export const setMemberRoleSchema = z.object({
+  groupId: groupIdSchema,
+  userId: z.uuid(),
+  role: z.enum(["member", "orga"]),
+});
+
 export const removeMemberSchema = z.object({
   groupId: groupIdSchema,
   userId: z.uuid(),

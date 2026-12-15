@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { requireGroup } from "@/lib/auth/dal";
+import { canManageEvents } from "@/lib/auth/roles";
 import { EventForm } from "../event-form";
 
 export const metadata: Metadata = { title: "Neues Event" };
 
 export default async function NewEventPage({ params }: PageProps<"/g/[groupId]/events/neu">) {
   const { groupId } = await params;
-  const { group } = await requireGroup(groupId);
+  const { group, role } = await requireGroup(groupId);
+  if (!canManageEvents(role)) notFound();
 
   return (
     <div className="flex flex-col gap-4">

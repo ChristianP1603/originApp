@@ -407,18 +407,24 @@ isOneToOne: false
 "is_group_member":
 { Args: { "p_group_id": string }; Returns: boolean
                            },
+"is_group_orga":
+{ Args: { "p_group_id": string }; Returns: boolean
+                           },
 "is_member_of_group":
 { Args: { "p_group_id": string,"p_user_id": string }; Returns: boolean
                            },
 "replace_last_flip7_round":
 { Args: { "p_game_id": string,"p_scores": Json }; Returns: number
                            },
+"set_member_role":
+{ Args: { "p_group_id": string,"p_role": Database["public"]['Enums']["group_role"],"p_user_id": string }; Returns: undefined
+                           },
 "shares_group_with":
 { Args: { "p_user_id": string }; Returns: boolean
                            }
           }
           Enums: {
-            "event_status": "planning"|"confirmed","group_role": "owner"|"admin"|"member","rsvp_response": "yes"|"maybe"|"no"
+            "event_status": "planning"|"confirmed","group_role": "owner"|"admin"|"member"|"orga","rsvp_response": "yes"|"maybe"|"no"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -538,7 +544,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "event_status": ["planning", "confirmed"],"group_role": ["owner", "admin", "member"],"rsvp_response": ["yes", "maybe", "no"]
+            "event_status": ["planning", "confirmed"],"group_role": ["owner", "admin", "member", "orga"],"rsvp_response": ["yes", "maybe", "no"]
           }
         }
 } as const
