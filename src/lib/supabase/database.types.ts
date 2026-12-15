@@ -401,6 +401,78 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"poll_options": {
+                  Row: {
+                    "group_id": string,"id": string,"label": string,"poll_id": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "group_id": string,"id"?: string,"label": string,"poll_id": string,"position": number
+                  }
+                  Update: {
+                    "group_id"?: string,"id"?: string,"label"?: string,"poll_id"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_options_poll_id_group_id_fkey"
+      columns: ["poll_id","group_id"]
+isOneToOne: false
+      referencedRelation: "polls"
+      referencedColumns: ["id","group_id"]
+    }
+                  ]
+                },"poll_votes": {
+                  Row: {
+                    "created_at": string,"group_id": string,"option_id": string,"poll_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"option_id": string,"poll_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"option_id"?: string,"poll_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_votes_option_id_poll_id_fkey"
+      columns: ["option_id","poll_id"]
+isOneToOne: false
+      referencedRelation: "poll_options"
+      referencedColumns: ["id","poll_id"]
+    },{
+      foreignKeyName: "poll_votes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"polls": {
+                  Row: {
+                    "closed": boolean,"created_at": string,"created_by": string,"group_id": string,"id": string,"multiple": boolean,"question": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed"?: boolean,"created_at"?: string,"created_by": string,"group_id": string,"id"?: string,"multiple"?: boolean,"question": string
+                  }
+                  Update: {
+                    "closed"?: boolean,"created_at"?: string,"created_by"?: string,"group_id"?: string,"id"?: string,"multiple"?: boolean,"question"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "polls_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "polls_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string,"id": string
@@ -435,6 +507,9 @@ isOneToOne: false
 "can_manage_event":
 { Args: { "p_event_id": string }; Returns: boolean
                            },
+"cast_poll_vote":
+{ Args: { "p_option_id": string,"p_selected": boolean }; Returns: undefined
+                           },
 "confirm_event_date":
 { Args: { "p_option_id": string }; Returns: undefined
                            },
@@ -443,6 +518,9 @@ isOneToOne: false
                            },
 "create_group":
 { Args: { "p_name": string }; Returns: string
+                           },
+"create_poll":
+{ Args: { "p_group_id": string,"p_multiple": boolean,"p_options": (string)[],"p_question": string }; Returns: string
                            },
 "delete_last_flip7_round":
 { Args: { "p_game_id": string }; Returns: undefined
