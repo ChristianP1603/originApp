@@ -3,7 +3,7 @@ import { Lock, LockOpen, Pin, PinOff, Trash2 } from "lucide-react";
 import { requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
-import { splitLinks } from "@/lib/domain/linkify";
+import { LinkedText } from "@/components/linked-text";
 import { tallyPoll } from "@/lib/domain/polls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,28 +24,6 @@ const dateFormat = new Intl.DateTimeFormat("de-AT", {
   timeStyle: "short",
   timeZone: "Europe/Vienna",
 });
-
-function LinkedText({ text }: { text: string }) {
-  return (
-    <p className="whitespace-pre-wrap break-words text-sm">
-      {splitLinks(text).map((s, i) =>
-        s.type === "link" ? (
-          <a
-            key={i}
-            href={s.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary underline underline-offset-4"
-          >
-            {s.value}
-          </a>
-        ) : (
-          <span key={i}>{s.value}</span>
-        ),
-      )}
-    </p>
-  );
-}
 
 export default async function PinboardPage({ params, searchParams }: PageProps<"/g/[groupId]/pinnwand">) {
   const { groupId } = await params;
