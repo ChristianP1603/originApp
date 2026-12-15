@@ -50,6 +50,8 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  --p0: #d9453a; --p1: #e07a2f; --p2: #b8891a; --p3: #2a8f4f;
+  --p4: #25827d; --p5: #2860cc; --p6: #7c4fe0; --p7: #c24c8d;
 }
 
 .dark {
@@ -71,6 +73,8 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --p0: #ff6b5b; --p1: #ff9d52; --p2: #e8c257; --p3: #3fbf75;
+  --p4: #3db3ad; --p5: #5c8dff; --p6: #a684ff; --p7: #ef7fbe;
 }
 
 @layer base {

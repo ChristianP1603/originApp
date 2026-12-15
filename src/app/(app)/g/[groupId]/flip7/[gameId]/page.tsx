@@ -1,26 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Trophy, Undo2 } from "lucide-react";
-import { requireGroup } from "@/lib/auth/dal";
+import { ArrowLeft, Pencil, Trash2, Undo2 } from "lucide-react";
+import { isUuid, requireGroup } from "@/lib/auth/dal";
 import { loadFlip7Game } from "@/lib/data/flip7";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { deleteFlip7GameAction, undoFlip7RoundAction } from "@/lib/actions/flip7";
-import { isUuid } from "@/lib/auth/dal";
+import { cn } from "@/lib/utils";
 import { RoundForm } from "./round-form";
 
 export const metadata: Metadata = { title: "Flip 7 Spiel" };
 
 export default async function Flip7GamePage({
   params,
+  searchParams,
 }: PageProps<"/g/[groupId]/flip7/[gameId]">) {
   const { groupId, gameId } = await params;
+  const query = await searchParams;
   if (!isUuid(gameId)) notFound();
 
   const { group } = await requireGroup(groupId);
@@ -29,8 +26,20 @@ export default async function Flip7GamePage({
 
   const finished = game.result.status === "finished";
   const winnerIds = game.result.status === "finished" ? game.result.winnerIds : [];
-  const names = new Map(game.players.map((p) => [p.id, p.name]));
-  const totals = new Map(game.result.standings.map((s) => [s.playerId, s.total]));
+  const colorOf = new Map(game.players.map((p, i) => [p.id, `var(--p${i % 8})`]));
+  const playerOf = new Map(game.players.map((p) => [p.id, p]));
+  const standings = game.result.standings;
+  const lastRound = game.rounds[game.rounds.length - 1];
+  const correcting = query.korrigieren === "1" && !!lastRound;
+
+  const totals: Record<string, number> = Object.fromEntries(
+    standings.map((s) => [s.playerId, s.total]),
+  );
+  // While correcting, the entry form shows the totals without the last round.
+  const totalsBeforeLast = Object.fromEntries(
+    game.players.map((p) => [p.id, (totals[p.id] ?? 0) - (lastRound?.scores[p.id] ?? 0)]),
+  );
+  const showForm = !finished || correcting;
 
   return (
     <div className="flex flex-col gap-5">
@@ -42,21 +51,20 @@ export default async function Flip7GamePage({
         Alle Spiele
       </Link>
 
-      {finished && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-lg border bg-card p-4"
-        >
-          <Trophy className="size-5 shrink-0" />
-          <div>
-            <p className="font-semibold">
-              {winnerIds.length > 1 ? "Geteilter Sieg" : "Sieg"}:{" "}
-              {winnerIds.map((id) => names.get(id)).join(" und ")}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Mit {totals.get(winnerIds[0])} Punkten.
-            </p>
-          </div>
+      {finished && !correcting && (
+        <div role="status" className="rounded-lg border bg-card p-4">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Spiel beendet
+          </p>
+          <p className="text-lg font-semibold">
+            {winnerIds.map((id) => playerOf.get(id)?.name).join(" und ")}{" "}
+            {winnerIds.length > 1 ? "gewinnen" : "gewinnt"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {totals[winnerIds[0]]} Punkte nach {game.rounds.length}{" "}
+            {game.rounds.length === 1 ? "Runde" : "Runden"}
+            {winnerIds.length > 1 ? ", geteilter Sieg" : ""}.
+          </p>
         </div>
       )}
 
@@ -65,96 +73,126 @@ export default async function Flip7GamePage({
           <CardTitle>Punktestand</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-max text-sm">
+          {/* Players are listed top to bottom, rounds run from left to right. */}
+          <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
             <thead>
-              <tr className="border-b text-left text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">Runde</th>
-                {game.players.map((p) => (
-                  <th key={p.id} className="px-2 py-2 text-right font-medium">
-                    {p.name}
-                    {p.isGuest && (
-                      <span className="block text-xs font-normal">Gast</span>
-                    )}
+              <tr className="text-muted-foreground">
+                <th className="sticky left-0 z-10 bg-card py-2 pr-3 text-left font-medium">
+                  Spieler
+                </th>
+                {game.rounds.map((_, i) => (
+                  <th key={i} className="px-2 py-2 text-right font-medium tabular-nums">
+                    {i + 1}
                   </th>
                 ))}
+                <th className="sticky right-0 z-10 bg-card py-2 pl-3 text-right font-semibold text-foreground">
+                  Summe
+                </th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {game.rounds.map((round, i) => (
-                <tr key={i} className="border-b">
-                  <td className="py-2 pr-3 text-muted-foreground">{i + 1}</td>
-                  {game.players.map((p) => (
-                    <td key={p.id} className="px-2 py-2 text-right">
-                      {round.scores[p.id] ?? 0}
+              {standings.map((s) => {
+                const p = playerOf.get(s.playerId)!;
+                const isWinner = winnerIds.includes(s.playerId);
+                return (
+                  <tr key={s.playerId}>
+                    <td className="sticky left-0 z-10 border-t bg-card py-2 pr-3">
+                      <span className="flex items-center gap-2">
+                        <span
+                          aria-hidden
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: colorOf.get(s.playerId) }}
+                        />
+                        <span className="text-muted-foreground">{s.rank}.</span>
+                        <span className={cn("max-w-32 truncate", isWinner && "font-semibold")}>
+                          {p.name}
+                        </span>
+                        {p.isGuest && <span className="text-xs text-muted-foreground">Gast</span>}
+                      </span>
                     </td>
-                  ))}
-                </tr>
-              ))}
-              {game.rounds.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={game.players.length + 1}
-                    className="py-3 text-muted-foreground"
-                  >
-                    Noch keine Runde eingetragen.
-                  </td>
-                </tr>
-              )}
+                    {game.rounds.map((round, i) => (
+                      <td key={i} className="border-t px-2 py-2 text-right">
+                        {round.scores[s.playerId] ?? 0}
+                      </td>
+                    ))}
+                    <td
+                      className={cn(
+                        "sticky right-0 z-10 border-t bg-card py-2 pl-3 text-right font-semibold",
+                        isWinner && "underline",
+                      )}
+                    >
+                      {s.total}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
-            <tfoot className="tabular-nums">
-              <tr className="font-semibold">
-                <td className="py-2 pr-3">Summe</td>
-                {game.players.map((p) => (
-                  <td
-                    key={p.id}
-                    className={
-                      "px-2 py-2 text-right" +
-                      (winnerIds.includes(p.id) ? " underline" : "")
-                    }
-                  >
-                    {totals.get(p.id) ?? 0}
-                  </td>
-                ))}
-              </tr>
-            </tfoot>
           </table>
-          <p className="mt-2 text-xs text-muted-foreground">
+          {game.rounds.length === 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">Noch keine Runde eingetragen.</p>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
             Ziel: {game.targetScore} Punkte
           </p>
         </CardContent>
       </Card>
 
-      {!finished && (
+      {showForm && (
         <Card>
           <CardHeader>
-            <CardTitle>Runde {game.rounds.length + 1} eintragen</CardTitle>
+            <CardTitle>
+              {correcting
+                ? `Runde ${game.rounds.length} korrigieren`
+                : `Runde ${game.rounds.length + 1} eintragen`}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <RoundForm
-              key={game.rounds.length}
+              key={`${game.rounds.length}-${correcting}`}
               groupId={group.id}
               gameId={game.id}
-              players={game.players}
+              replaceLast={correcting}
+              players={game.players.map((p, i) => ({
+                id: p.id,
+                name: p.name,
+                color: `var(--p${i % 8})`,
+                total: correcting ? totalsBeforeLast[p.id] : (totals[p.id] ?? 0),
+                initial: correcting ? lastRound.scores[p.id] : undefined,
+              }))}
             />
+            {correcting && (
+              <Button asChild variant="ghost" className="mt-2">
+                <Link href={`/g/${group.id}/flip7/${game.id}`}>Abbrechen</Link>
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}
 
       <div className="flex flex-wrap gap-2">
-        {game.rounds.length > 0 && (
-          <form action={undoFlip7RoundAction}>
-            <input type="hidden" name="groupId" value={group.id} />
-            <input type="hidden" name="gameId" value={game.id} />
-            <Button type="submit" variant="outline">
-              <Undo2 />
-              Letzte Runde löschen
+        {game.rounds.length > 0 && !correcting && (
+          <>
+            <Button asChild variant="outline">
+              <Link href={`/g/${group.id}/flip7/${game.id}?korrigieren=1`}>
+                <Pencil />
+                Runde {game.rounds.length} korrigieren
+              </Link>
             </Button>
-          </form>
+            <form action={undoFlip7RoundAction}>
+              <input type="hidden" name="groupId" value={group.id} />
+              <input type="hidden" name="gameId" value={game.id} />
+              <Button type="submit" variant="outline">
+                <Undo2 />
+                Letzte Runde löschen
+              </Button>
+            </form>
+          </>
         )}
         <form action={deleteFlip7GameAction}>
           <input type="hidden" name="groupId" value={group.id} />
           <input type="hidden" name="gameId" value={game.id} />
           <Button type="submit" variant="outline">
+            <Trash2 />
             Spiel löschen
           </Button>
         </form>

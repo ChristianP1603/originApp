@@ -58,14 +58,20 @@ export async function addFlip7RoundAction(
   await requireGroup(ref.data.groupId);
   const game = await loadFlip7Game(ref.data.groupId, ref.data.gameId);
   if (!game) return { error: "Spiel nicht gefunden." };
-  if (game.result.status === "finished") {
+  const replaceRequested = formData.get("replaceLast") === "1";
+  // A finished game may only be corrected, never extended.
+  if (game.result.status === "finished" && !replaceRequested) {
     return { error: "Das Spiel ist bereits beendet." };
   }
 
   // One field per player: "score:<player id>".
   const scores: Record<string, number> = {};
   for (const player of game.players) {
-    const parsed = flip7PointsSchema.safeParse(formData.get(`score:${player.id}`));
+    const raw = formData.get(`score:${player.id}`);
+    // An empty field counts as 0 (bust), like on a paper score sheet.
+    const parsed = flip7PointsSchema.safeParse(
+      typeof raw === "string" && raw.trim() === "" ? "0" : raw,
+    );
     if (!parsed.success) {
       return { error: `${player.name}: ${parsed.error.issues[0].message}` };
     }
@@ -79,10 +85,17 @@ export async function addFlip7RoundAction(
   if (!validation.ok) return { error: "Die Eingabe ist unvollständig." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("add_flip7_round", {
-    p_game_id: game.id,
-    p_scores: validation.scores,
-  });
+  // "Correct last round": replaced atomically in the database.
+  const replace = formData.get("replaceLast") === "1" && game.rounds.length > 0;
+  const { error } = replace
+    ? await supabase.rpc("replace_last_flip7_round", {
+        p_game_id: game.id,
+        p_scores: validation.scores,
+      })
+    : await supabase.rpc("add_flip7_round", {
+        p_game_id: game.id,
+        p_scores: validation.scores,
+      });
   if (error) {
     if (error.code !== "P0001") console.error("add_flip7_round failed", error.code, error.message);
     return {
@@ -94,6 +107,7 @@ export async function addFlip7RoundAction(
   }
 
   revalidatePath(`/g/${game.groupId}/flip7/${game.id}`);
+  if (replace) redirect(`/g/${game.groupId}/flip7/${game.id}`);
   return undefined;
 }
 

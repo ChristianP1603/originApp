@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { SignOutButton } from "@/components/layout/sign-out-button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <span className="max-w-32 truncate text-sm text-muted-foreground">
               {user.displayName}
             </span>
+            <ThemeToggle />
             <SignOutButton />
           </div>
         </div>

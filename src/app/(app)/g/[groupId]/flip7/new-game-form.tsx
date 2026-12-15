@@ -13,10 +13,12 @@ export function NewGameForm({
   groupId,
   currentUserId,
   members,
+  recentGuests,
 }: {
   groupId: string;
   currentUserId: string;
   members: Member[];
+  recentGuests: string[];
 }) {
   const [state, action] = useActionState(createFlip7GameAction, undefined);
   const [selected, setSelected] = useState<Set<string>>(
@@ -109,6 +111,39 @@ export function NewGameForm({
             </Button>
           </div>
         ))}
+        {recentGuests.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-muted-foreground">Zuletzt dabei</p>
+            <div className="flex flex-wrap gap-2">
+              {recentGuests.map((name) => {
+                const used = guests.some(
+                  (g) => g.name.trim().toLowerCase() === name.toLowerCase(),
+                );
+                return (
+                  <Button
+                    key={name}
+                    type="button"
+                    variant={used ? "default" : "outline"}
+                    size="sm"
+                    aria-pressed={used}
+                    onClick={() => {
+                      if (used) {
+                        setGuests((prev) =>
+                          prev.filter((g) => g.name.trim().toLowerCase() !== name.toLowerCase()),
+                        );
+                      } else {
+                        setGuests((prev) => [...prev, { key: nextKey, name }]);
+                        setNextKey((k) => k + 1);
+                      }
+                    }}
+                  >
+                    {name}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <Button
           type="button"
           variant="outline"

@@ -410,6 +410,9 @@ isOneToOne: false
 "is_member_of_group":
 { Args: { "p_group_id": string,"p_user_id": string }; Returns: boolean
                            },
+"replace_last_flip7_round":
+{ Args: { "p_game_id": string,"p_scores": Json }; Returns: number
+                           },
 "shares_group_with":
 { Args: { "p_user_id": string }; Returns: boolean
                            }
