@@ -39,6 +39,7 @@ export async function createFlip7GameAction(
   if (error?.code === "23505") {
     return { error: "Gastnamen müssen eindeutig sein." };
   }
+  if (error) console.error("create_flip7_game failed", error.code, error.message);
   if (error || !data) return { error: "Das Spiel konnte nicht gestartet werden." };
 
   redirect(`/g/${parsed.data.groupId}/flip7/${data}`);
@@ -83,6 +84,7 @@ export async function addFlip7RoundAction(
     p_scores: validation.scores,
   });
   if (error) {
+    if (error.code !== "P0001") console.error("add_flip7_round failed", error.code, error.message);
     return {
       error:
         error.code === "P0001"
