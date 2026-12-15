@@ -1,9 +1,14 @@
--- Optional times of day. Without a start time an event is all-day.
+-- Optional times of day. Safe to run more than once. Without a start time an event is all-day.
 -- Times are local (Europe/Vienna). On multi-day events the start time belongs
 -- to the first day and the end time to the last day.
 alter table public.events
-  add column start_time time,
-  add column end_time time;
+  add column if not exists start_time time,
+  add column if not exists end_time time;
+
+alter table public.events
+  drop constraint if exists events_time_needs_start,
+  drop constraint if exists events_time_needs_date,
+  drop constraint if exists events_end_time_after_start;
 
 alter table public.events
   add constraint events_time_needs_start check (end_time is null or start_time is not null),
@@ -15,7 +20,7 @@ alter table public.events
 grant update (start_time, end_time) on public.events to authenticated;
 
 -- The calendar feed now carries the times (return type changes, so recreate).
-drop function public.calendar_feed_events(text);
+drop function if exists public.calendar_feed_events(text);
 
 create function public.calendar_feed_events(p_token text)
 returns table (

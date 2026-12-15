@@ -1,11 +1,11 @@
--- Calendar subscription (ICS feed). Calendar apps cannot sign in, so every
+-- Calendar subscription (ICS feed). Safe to run more than once. Calendar apps cannot sign in, so every
 -- person gets a long random token. The feed is read through a security
 -- definer function that only returns that person's confirmed events.
 
 -- Last change of an event, for LAST-MODIFIED in the feed.
-alter table public.events add column updated_at timestamptz not null default now();
+alter table public.events add column if not exists updated_at timestamptz not null default now();
 
-create function public.touch_event_updated_at()
+create or replace function public.touch_event_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -16,11 +16,12 @@ begin
 end;
 $$;
 
+drop trigger if exists events_touch_updated_at on public.events;
 create trigger events_touch_updated_at
   before update on public.events
   for each row execute function public.touch_event_updated_at();
 
-create table public.calendar_tokens (
+create table if not exists public.calendar_tokens (
   user_id uuid primary key references public.profiles (id) on delete cascade,
   token text not null unique default encode(extensions.gen_random_bytes(24), 'hex'),
   created_at timestamptz not null default now()
@@ -31,10 +32,11 @@ revoke all on public.calendar_tokens from anon, authenticated;
 
 -- A person sees only their own token; it is created and rotated via functions.
 grant select on public.calendar_tokens to authenticated;
+drop policy if exists "calendar_tokens_select_own" on public.calendar_tokens;
 create policy "calendar_tokens_select_own" on public.calendar_tokens
   for select to authenticated using (user_id = (select auth.uid()));
 
-create function public.get_calendar_token()
+create or replace function public.get_calendar_token()
 returns text
 language plpgsql
 security definer
@@ -57,7 +59,7 @@ end;
 $$;
 
 -- Invalidates the old link, for example when it was shared by accident.
-create function public.rotate_calendar_token()
+create or replace function public.rotate_calendar_token()
 returns text
 language plpgsql
 security definer
@@ -80,6 +82,7 @@ $$;
 
 -- Confirmed events with dates from all groups of the token's owner, except
 -- events the person declined. Unknown token: empty result.
+drop function if exists public.calendar_feed_events(text);
 create function public.calendar_feed_events(p_token text)
 returns table (
   id uuid,
