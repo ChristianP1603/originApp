@@ -45,6 +45,16 @@ begin
     where e.group_id = v_group and e.title = v.title and e.start_date = v.start_date::date
   );
 
+  -- Events created by an earlier run of this script get their cover image too.
+  update public.events e set cover_image = c.img
+  from (values
+    ('Skitrip', '/events/skitrip.svg'),
+    ('Originals Weihnachtsfeier', '/events/weihnachtsfeier.svg'),
+    ('Bastelstunde für unsere Raupe', '/events/bastelstunde.svg'),
+    ('Silvesterlauf und Hausi', '/events/silvester.svg')
+  ) as c(title, img)
+  where e.group_id = v_group and e.title = c.title and e.cover_image is null;
+
   -- Daily programme of the ski trip (only if it has none yet).
   insert into public.event_program_items (event_id, group_id, day, position, title, description, is_alternative)
   select e.id, e.group_id, p.day::date, p.pos, p.title, p.descr, p.alt
