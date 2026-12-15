@@ -4,7 +4,7 @@ import { CalendarPlus, ChevronRight, Plus } from "lucide-react";
 import { requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { listEvents, type EventSummary } from "@/lib/data/events";
-import { formatDateRange, partitionEvents } from "@/lib/domain/events";
+import { formatWhen, partitionEvents } from "@/lib/domain/events";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Events" };
@@ -16,7 +16,7 @@ function berlinToday(): string {
 function EventRow({ groupId, event }: { groupId: string; event: EventSummary }) {
   const when =
     event.startDate && event.endDate
-      ? formatDateRange(event.startDate, event.endDate)
+      ? formatWhen(event.startDate, event.endDate, event.startTime, event.endTime)
       : "Termin wird abgestimmt";
   return (
     <li>

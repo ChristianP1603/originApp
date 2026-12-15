@@ -169,14 +169,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "cover_image": string | null,"created_at": string,"created_by": string,"description": string,"end_date": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string
+                    "cover_image": string | null,"created_at": string,"created_by": string,"description": string,"end_date": string | null,"end_time": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"start_time": string | null,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_image"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string
+                    "cover_image"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"end_time"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "cover_image"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string
+                    "cover_image"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"end_time"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -403,7 +403,7 @@ isOneToOne: false
                            },
 "calendar_feed_events":
 { Args: { "p_token": string }; Returns: {
-              "description": string,"end_date": string,"group_name": string,"id": string,"location_text": string,"location_url": string,"start_date": string,"title": string,"updated_at": string
+              "description": string,"end_date": string,"end_time": string,"group_name": string,"id": string,"location_text": string,"location_url": string,"start_date": string,"start_time": string,"title": string,"updated_at": string
             }[]
                            },
 "can_manage_event":

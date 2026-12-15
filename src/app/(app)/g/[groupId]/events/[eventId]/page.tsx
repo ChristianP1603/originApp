@@ -7,6 +7,7 @@ import { isUuid, requireGroup } from "@/lib/auth/dal";
 import { loadEvent } from "@/lib/data/events";
 import {
   formatDateRange,
+  formatWhen,
   formatDay,
   groupProgramByDay,
   rankPollOptions,
@@ -89,7 +90,7 @@ export default async function EventPage({
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <CalendarDays className="size-4 shrink-0" />
           {event.startDate && event.endDate
-            ? formatDateRange(event.startDate, event.endDate)
+            ? formatWhen(event.startDate, event.endDate, event.startTime, event.endTime)
             : "Termin wird abgestimmt"}
         </p>
         {(event.locationText || event.locationUrl) && (

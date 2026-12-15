@@ -13,6 +13,10 @@ export type IcsEvent = {
   startDate: string;
   /** Last day (inclusive), "YYYY-MM-DD". */
   endDate: string;
+  /** Local time (Europe/Vienna) "HH:MM" on the first day; null = all-day. */
+  startTime?: string | null;
+  /** Local time "HH:MM" on the last day. */
+  endTime?: string | null;
   updatedAt: string;
   groupName: string;
 };
@@ -70,6 +74,51 @@ export function toIcsTimestamp(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
+const TIME_ZONE = "Europe/Vienna";
+
+function dateLines(event: IcsEvent): string[] {
+  if (!event.startTime) {
+    // All-day: DTEND is exclusive, so it is the day after the last day.
+    return [
+      `DTSTART;VALUE=DATE:${toIcsDate(event.startDate)}`,
+      `DTEND;VALUE=DATE:${toIcsDate(nextDay(event.endDate))}`,
+    ];
+  }
+  const lines = [`DTSTART:${localToUtcIcs(event.startDate, event.startTime)}`];
+  if (event.endTime) lines.push(`DTEND:${localToUtcIcs(event.endDate, event.endTime)}`);
+  return lines;
+}
+
+/**
+ * Local wall-clock time in Europe/Vienna -> UTC "YYYYMMDDTHHMMSSZ".
+ * Uses Intl for the zone rules, so daylight saving time is handled.
+ */
+export function localToUtcIcs(date: string, time: string): string {
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h, mi] = time.split(":").map(Number);
+  const wanted = Date.UTC(y, mo - 1, d, h, mi);
+
+  const offsetAt = (utcMs: number): number => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: TIME_ZONE,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+    }).formatToParts(new Date(utcMs));
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+    return asUtc - utcMs;
+  };
+
+  // Two passes settle the offset around a DST change.
+  let utc = wanted - offsetAt(wanted);
+  utc = wanted - offsetAt(utc);
+  return new Date(utc).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
 function eventLines(event: IcsEvent, now: string): string[] {
   const description = [event.description.trim(), event.locationUrl ?? ""]
     .filter(Boolean)
@@ -79,8 +128,7 @@ function eventLines(event: IcsEvent, now: string): string[] {
     `UID:${event.id}@originals`,
     `DTSTAMP:${toIcsTimestamp(now)}`,
     `LAST-MODIFIED:${toIcsTimestamp(event.updatedAt)}`,
-    `DTSTART;VALUE=DATE:${toIcsDate(event.startDate)}`,
-    `DTEND;VALUE=DATE:${toIcsDate(nextDay(event.endDate))}`,
+    ...dateLines(event),
     `SUMMARY:${escapeText(event.title)}`,
     `CATEGORIES:${escapeText(event.groupName)}`,
   ];

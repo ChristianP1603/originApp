@@ -47,6 +47,33 @@ export function formatDateRange(startIso: string, endIso: string): string {
   return `${left} – ${e.d}. ${MONTHS_SHORT[e.m - 1]} ${e.y}`;
 }
 
+/** "19:30" or "19:30:00" -> "19:30"; null for anything else. */
+export function normalizeTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const m = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/.exec(value.trim());
+  return m ? `${m[1]}:${m[2]}` : null;
+}
+
+/**
+ * A range of days with optional times, e.g. "17.-20. Dezember 2026, ab 19:00 Uhr"
+ * or "23. Dezember 2026, 18:00 bis 22:30 Uhr". Without a start time the event is
+ * all-day and the result equals formatDateRange.
+ */
+export function formatWhen(
+  startIso: string,
+  endIso: string,
+  startTime: string | null,
+  endTime: string | null,
+): string {
+  const range = formatDateRange(startIso, endIso);
+  const start = normalizeTime(startTime);
+  const end = normalizeTime(endTime);
+  if (!start) return range;
+  if (!end) return `${range}, ab ${start} Uhr`;
+  if (startIso === endIso) return `${range}, ${start} bis ${end} Uhr`;
+  return `${range}, ab ${start} Uhr bis ${end} Uhr`;
+}
+
 /** "Do, 17. Dezember" for program headings. */
 export function formatDay(iso: string): string {
   const p = parseIsoDate(iso);

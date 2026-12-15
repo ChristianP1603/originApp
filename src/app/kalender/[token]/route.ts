@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { buildCalendar } from "@/lib/domain/ics";
+import { normalizeTime } from "@/lib/domain/events";
 
 // Calendar apps poll this URL without a session; the long random token in the
 // path is the credential. The database function returns only that person's
@@ -27,6 +28,8 @@ export async function GET(
       locationUrl: e.location_url,
       startDate: e.start_date,
       endDate: e.end_date,
+      startTime: normalizeTime(e.start_time),
+      endTime: normalizeTime(e.end_time),
       updatedAt: e.updated_at,
       groupName: e.group_name,
     })),

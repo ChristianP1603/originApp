@@ -33,6 +33,8 @@ export default async function EditEventPage({
           dateMode: event.status === "planning" ? "poll" : "fixed",
           startDate: event.startDate ?? "",
           endDate: event.endDate ?? "",
+          startTime: event.startTime ?? "",
+          endTime: event.endTime ?? "",
         }}
       />
     </div>

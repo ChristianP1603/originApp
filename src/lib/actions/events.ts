@@ -30,7 +30,7 @@ function formFields(formData: FormData, keys: string[]) {
 
 const EVENT_FIELDS = [
   "groupId", "title", "description", "locationText", "locationUrl",
-  "dateMode", "startDate", "endDate",
+  "dateMode", "startDate", "endDate", "startTime", "endTime",
 ];
 
 export async function createEventAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -50,6 +50,8 @@ export async function createEventAction(_prev: ActionState, formData: FormData):
       status: parsed.data.status,
       start_date: parsed.data.startDate,
       end_date: parsed.data.endDate,
+      start_time: parsed.data.startTime,
+      end_time: parsed.data.endTime,
       created_by: user.id,
     })
     .select("id")
@@ -78,6 +80,8 @@ export async function updateEventAction(_prev: ActionState, formData: FormData):
       status: parsed.data.status,
       start_date: parsed.data.startDate,
       end_date: parsed.data.endDate,
+      start_time: parsed.data.startTime,
+      end_time: parsed.data.endTime,
     })
     .eq("id", ref.data.eventId)
     .eq("group_id", ref.data.groupId)
