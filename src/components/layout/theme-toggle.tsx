@@ -2,11 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 type Theme = "light" | "dark" | "system";
 const KEY = "theme";
-const ORDER: Theme[] = ["system", "light", "dark"];
 const LABEL: Record<Theme, string> = {
   system: "Darstellung: automatisch",
   light: "Darstellung: hell",
@@ -45,12 +43,11 @@ function subscribe(callback: () => void) {
   };
 }
 
-/** Cycles automatic -> light -> dark. The choice is stored in this browser only. */
+/** Three visible choices: automatic, light, dark. Stored in this browser only. */
 export function ThemeToggle() {
   const theme = useSyncExternalStore<Theme>(subscribe, readTheme, () => "system");
 
-  function cycle() {
-    const next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length];
+  function choose(next: Theme) {
     try {
       if (next === "system") localStorage.removeItem(KEY);
       else localStorage.setItem(KEY, next);
@@ -61,10 +58,27 @@ export function ThemeToggle() {
     listeners.forEach((l) => l());
   }
 
-  const Icon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  const options: { value: Theme; Icon: typeof Sun }[] = [
+    { value: "system", Icon: Monitor },
+    { value: "light", Icon: Sun },
+    { value: "dark", Icon: Moon },
+  ];
+
   return (
-    <Button type="button" variant="ghost" size="icon" onClick={cycle} aria-label={LABEL[theme]} title={LABEL[theme]}>
-      <Icon />
-    </Button>
+    <div role="group" aria-label="Darstellung" className="flex rounded-md border border-current/30 p-0.5">
+      {options.map(({ value, Icon }) => (
+        <button
+          key={value}
+          type="button"
+          onClick={() => choose(value)}
+          aria-label={LABEL[value]}
+          aria-pressed={theme === value}
+          title={LABEL[value]}
+          className="inline-flex size-7 items-center justify-center rounded-sm opacity-70 transition aria-pressed:bg-background/25 aria-pressed:opacity-100"
+        >
+          <Icon className="size-4" />
+        </button>
+      ))}
+    </div>
   );
 }

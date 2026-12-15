@@ -33,7 +33,7 @@ export function GroupNav({ groupId }: { groupId: string }) {
                 className={cn(
                   "flex flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors sm:flex-row sm:justify-center sm:gap-2 sm:py-3 sm:text-sm",
                   isActive
-                    ? "text-foreground sm:border-b-2 sm:border-primary"
+                    ? "text-primary sm:border-b-2 sm:border-primary"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >

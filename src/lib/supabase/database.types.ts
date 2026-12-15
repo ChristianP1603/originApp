@@ -149,14 +149,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "created_at": string,"created_by": string,"description": string,"end_date": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"status": Database["public"]['Enums']["event_status"],"title": string
+                    "cover_image": string | null,"created_at": string,"created_by": string,"description": string,"end_date": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"status": Database["public"]['Enums']["event_status"],"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string
+                    "cover_image"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string
+                    "cover_image"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string
                   }
                   Relationships: [
                     {

@@ -10,6 +10,7 @@ export type EventSummary = {
   startDate: string | null;
   endDate: string | null;
   locationText: string | null;
+  coverImage: string | null;
   yesCount: number;
 };
 
@@ -18,7 +19,7 @@ export async function listEvents(groupId: string): Promise<EventSummary[]> {
   const [{ data: events }, { data: rsvps }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, title, status, start_date, end_date, location_text")
+      .select("id, title, status, start_date, end_date, location_text, cover_image")
       .eq("group_id", groupId),
     supabase.from("event_rsvps").select("event_id, response").eq("group_id", groupId),
   ]);
@@ -35,6 +36,7 @@ export async function listEvents(groupId: string): Promise<EventSummary[]> {
     startDate: e.start_date,
     endDate: e.end_date,
     locationText: e.location_text,
+    coverImage: e.cover_image,
     yesCount: yes.get(e.id) ?? 0,
   }));
 }
@@ -46,6 +48,7 @@ export type EventDetail = {
   description: string;
   locationText: string | null;
   locationUrl: string | null;
+  coverImage: string | null;
   status: "planning" | "confirmed";
   startDate: string | null;
   endDate: string | null;
@@ -64,7 +67,7 @@ export const loadEvent = cache(
     const { data: event } = await supabase
       .from("events")
       .select(
-        "id, group_id, title, description, location_text, location_url, status, start_date, end_date, created_by",
+        "id, group_id, title, description, location_text, location_url, cover_image, status, start_date, end_date, created_by",
       )
       .eq("id", eventId)
       .eq("group_id", groupId)
@@ -103,6 +106,7 @@ export const loadEvent = cache(
       description: event.description,
       locationText: event.location_text,
       locationUrl: event.location_url,
+      coverImage: event.cover_image,
       status: event.status,
       startDate: event.start_date,
       endDate: event.end_date,

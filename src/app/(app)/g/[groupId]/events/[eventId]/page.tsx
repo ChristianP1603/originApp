@@ -62,6 +62,7 @@ function ChoiceButtons({
           <Button
             type="submit"
             variant={current === r ? "default" : "outline"}
+            data-response={current === r ? r : undefined}
             size="sm"
             className="w-full"
             aria-pressed={current === r}
@@ -104,6 +105,15 @@ export default async function EventPage({
         <ArrowLeft className="size-4" />
         Alle Events
       </Link>
+
+      {event.coverImage && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={event.coverImage}
+          alt=""
+          className="aspect-[2/1] w-full rounded-xl border object-cover"
+        />
+      )}
 
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">{event.title}</h1>

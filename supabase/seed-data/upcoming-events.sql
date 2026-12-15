@@ -22,24 +22,24 @@ begin
   end if;
 
   insert into public.events
-    (group_id, title, description, location_text, location_url, status, start_date, end_date, created_by)
-  select v_group, v.title, v.description, v.location_text, v.location_url,
+    (group_id, title, description, location_text, location_url, cover_image, status, start_date, end_date, created_by)
+  select v_group, v.title, v.description, v.location_text, v.location_url, v.cover_image,
          'confirmed', v.start_date::date, v.end_date::date, v_owner
   from (values
     ('Skitrip',
      'Ungefähres Programm und Unterkunft stehen schon fest, damit Wünsche und Ideen noch eingebracht werden können. Packliste und Anreiseplan kommen noch.',
      'Mountain Residence Riesgut - Sound of Music',
-     'https://www.booking.com/Share-RSvFT0',
+     'https://www.booking.com/Share-RSvFT0', '/events/skitrip.svg',
      '2026-12-17', '2026-12-20'),
     ('Originals Weihnachtsfeier',
      'Mit Punsch und Dinner. Bitte final abstimmen.',
-     null, null, '2026-12-23', '2026-12-23'),
+     null, null, '/events/weihnachtsfeier.svg', '2026-12-23', '2026-12-23'),
     ('Bastelstunde für unsere Raupe',
-     '', null, null, '2026-12-30', '2026-12-30'),
+     '', null, null, '/events/bastelstunde.svg', '2026-12-30', '2026-12-30'),
     ('Silvesterlauf und Hausi',
      'Silvesterlauf und anschließend Hausi. Details folgen.',
-     'Casa Elli P.', null, '2026-12-31', '2026-12-31')
-  ) as v(title, description, location_text, location_url, start_date, end_date)
+     'Casa Elli P.', null, '/events/silvester.svg', '2026-12-31', '2026-12-31')
+  ) as v(title, description, location_text, location_url, cover_image, start_date, end_date)
   where not exists (
     select 1 from public.events e
     where e.group_id = v_group and e.title = v.title and e.start_date = v.start_date::date
