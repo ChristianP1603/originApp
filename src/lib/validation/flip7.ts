@@ -34,11 +34,17 @@ export const createFlip7GameSchema = z
     }
   });
 
-export const flip7PointsSchema = z.coerce
-  .number({ error: "Bitte gib gültige Punkte ein." })
-  .int({ error: "Punkte müssen ganze Zahlen sein." })
-  .min(0, { error: "Punkte dürfen nicht negativ sein." })
-  .max(FLIP7_MAX_ROUND_POINTS, {
+/**
+ * Points of one round as typed into a form field. Only plain digits are
+ * accepted: no sign, decimals, exponent ("1e2") or hex ("0x1F"), and a
+ * missing value (null) is an error instead of silently becoming 0.
+ */
+export const flip7PointsSchema = z
+  .string({ error: "Bitte gib gültige Punkte ein." })
+  .trim()
+  .regex(/^\d{1,3}$/, { error: "Bitte gib gültige Punkte (ganze Zahl ab 0) ein." })
+  .transform(Number)
+  .refine((n) => n <= FLIP7_MAX_ROUND_POINTS, {
     error: `Höchstens ${FLIP7_MAX_ROUND_POINTS} Punkte pro Runde.`,
   });
 
