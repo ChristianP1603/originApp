@@ -27,7 +27,7 @@ begin
          'confirmed', v.start_date::date, v.end_date::date, v_owner
   from (values
     ('Skitrip',
-     'Skitrip der Originals. Das Tagesprogramm folgt.',
+     'Ungefähres Programm und Unterkunft stehen schon fest, damit Wünsche und Ideen noch eingebracht werden können. Packliste und Anreiseplan kommen noch.',
      'Mountain Residence Riesgut - Sound of Music',
      'https://www.booking.com/Share-RSvFT0',
      '2026-12-17', '2026-12-20'),
@@ -44,4 +44,19 @@ begin
     select 1 from public.events e
     where e.group_id = v_group and e.title = v.title and e.start_date = v.start_date::date
   );
+
+  -- Daily programme of the ski trip (only if it has none yet).
+  insert into public.event_program_items (event_id, group_id, day, position, title, description, is_alternative)
+  select e.id, e.group_id, p.day::date, p.pos, p.title, p.descr, p.alt
+  from public.events e
+  cross join (values
+    ('2026-12-17', 0, 'Anreise und Skifahren in Flachau', 'Weiterfahrt zur Unterkunft und diese beziehen. Kochen, Essen und Abend im Chalet.', false),
+    ('2026-12-18', 0, 'Chilliger Vormittag im Chalet', '', false),
+    ('2026-12-18', 1, 'Rodeln bei der Flitzerköpfelbahn', 'Früher Nachmittag. Essen gehen beim Heimfahren.', false),
+    ('2026-12-19', 0, 'Skifahren, z. B. Hochkönig', 'Abends Kochen.', false),
+    ('2026-12-19', 1, 'Spa Nachmittag im Chalet', 'Alternativprogramm zum Skifahren.', true),
+    ('2026-12-20', 0, 'Salzburg Christkindlmarkt und gemeinsamer Ausklang', '', false)
+  ) as p(day, pos, title, descr, alt)
+  where e.group_id = v_group and e.title = 'Skitrip' and e.start_date = '2026-12-17'
+    and not exists (select 1 from public.event_program_items i where i.event_id = e.id);
 end $$;
