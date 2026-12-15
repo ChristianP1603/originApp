@@ -23,7 +23,157 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "flip7_games": {
+            "event_comments": {
+                  Row: {
+                    "body": string,"created_at": string,"event_id": string,"group_id": string,"id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"event_id": string,"group_id": string,"id"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"event_id"?: string,"group_id"?: string,"id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_comments_event_id_group_id_fkey"
+      columns: ["event_id","group_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "event_comments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_date_options": {
+                  Row: {
+                    "created_at": string,"end_date": string,"event_id": string,"group_id": string,"id": string,"start_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"end_date": string,"event_id": string,"group_id": string,"id"?: string,"start_date": string
+                  }
+                  Update: {
+                    "created_at"?: string,"end_date"?: string,"event_id"?: string,"group_id"?: string,"id"?: string,"start_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_date_options_event_id_group_id_fkey"
+      columns: ["event_id","group_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","group_id"]
+    }
+                  ]
+                },"event_date_votes": {
+                  Row: {
+                    "event_id": string,"group_id": string,"option_id": string,"response": Database["public"]['Enums']["rsvp_response"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"group_id": string,"option_id": string,"response": Database["public"]['Enums']["rsvp_response"],"user_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"group_id"?: string,"option_id"?: string,"response"?: Database["public"]['Enums']["rsvp_response"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_date_votes_event_id_group_id_fkey"
+      columns: ["event_id","group_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "event_date_votes_option_id_event_id_fkey"
+      columns: ["option_id","event_id"]
+isOneToOne: false
+      referencedRelation: "event_date_options"
+      referencedColumns: ["id","event_id"]
+    },{
+      foreignKeyName: "event_date_votes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_program_items": {
+                  Row: {
+                    "day": string,"description": string,"event_id": string,"group_id": string,"id": string,"is_alternative": boolean,"position": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"description"?: string,"event_id": string,"group_id": string,"id"?: string,"is_alternative"?: boolean,"position"?: number,"title": string
+                  }
+                  Update: {
+                    "day"?: string,"description"?: string,"event_id"?: string,"group_id"?: string,"id"?: string,"is_alternative"?: boolean,"position"?: number,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_program_items_event_id_group_id_fkey"
+      columns: ["event_id","group_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","group_id"]
+    }
+                  ]
+                },"event_rsvps": {
+                  Row: {
+                    "event_id": string,"group_id": string,"response": Database["public"]['Enums']["rsvp_response"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"group_id": string,"response": Database["public"]['Enums']["rsvp_response"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"group_id"?: string,"response"?: Database["public"]['Enums']["rsvp_response"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_rsvps_event_id_group_id_fkey"
+      columns: ["event_id","group_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "event_rsvps_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "created_at": string,"created_by": string,"description": string,"end_date": string | null,"group_id": string,"id": string,"location_text": string | null,"location_url": string | null,"start_date": string | null,"status": Database["public"]['Enums']["event_status"],"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"description"?: string,"end_date"?: string | null,"group_id": string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"description"?: string,"end_date"?: string | null,"group_id"?: string,"id"?: string,"location_text"?: string | null,"location_url"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["event_status"],"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"flip7_games": {
                   Row: {
                     "created_at": string,"created_by": string,"group_id": string,"id": string,"target_score": number
                   }
@@ -231,6 +381,12 @@ isOneToOne: false
 "add_flip7_round":
 { Args: { "p_game_id": string,"p_scores": Json }; Returns: number
                            },
+"can_manage_event":
+{ Args: { "p_event_id": string }; Returns: boolean
+                           },
+"confirm_event_date":
+{ Args: { "p_option_id": string }; Returns: undefined
+                           },
 "create_flip7_game":
 { Args: { "p_group_id": string,"p_guest_names": (string)[],"p_member_ids": (string)[],"p_target_score"?: number }; Returns: string
                            },
@@ -259,7 +415,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "group_role": "owner"|"admin"|"member"
+            "event_status": "planning"|"confirmed","group_role": "owner"|"admin"|"member","rsvp_response": "yes"|"maybe"|"no"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -379,7 +535,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "group_role": ["owner", "admin", "member"]
+            "event_status": ["planning", "confirmed"],"group_role": ["owner", "admin", "member"],"rsvp_response": ["yes", "maybe", "no"]
           }
         }
 } as const
