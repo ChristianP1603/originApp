@@ -15,7 +15,7 @@ const event = {
 
 describe("escapeText", () => {
   it("escapes backslash, semicolon, comma and newlines", () => {
-    expect(escapeText("a\\b;c,d\ne\r\nf")).toBe("a\\\\b\;c\\,d\\ne\\nf");
+    expect(escapeText("a\\b;c,d\ne\r\nf")).toBe("a\\\\b\\;c\\,d\\ne\\nf");
   });
 });
 

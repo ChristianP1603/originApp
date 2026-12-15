@@ -2,7 +2,28 @@ export type TextSegment = { type: "text"; value: string } | { type: "link"; href
 
 const URL_RE = /https?:\/\/[^\s<>"']+/g;
 // Punctuation that usually ends a sentence rather than a link.
-const TRAILING = /[.,;:!?)\]}]+$/;
+const TRAILING_CHAR = /[.,;:!?)\]}]$/;
+const OPENING: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+
+/**
+ * Removes sentence punctuation from the end of a URL. A closing bracket stays
+ * if the URL has a matching opening one, so "https://de.wikipedia.org/wiki/X_(Y)"
+ * is kept whole while "(siehe https://a.de)" loses the ")".
+ */
+function trimTrailing(url: string): string {
+  let result = url;
+  while (TRAILING_CHAR.test(result)) {
+    const last = result.slice(-1);
+    const open = OPENING[last];
+    if (open) {
+      const opens = result.split(open).length - 1;
+      const closes = result.split(last).length - 1;
+      if (closes <= opens) break;
+    }
+    result = result.slice(0, -1);
+  }
+  return result;
+}
 
 /**
  * Splits plain text into text and http(s) link segments. Only http and https
@@ -14,8 +35,7 @@ export function splitLinks(text: string): TextSegment[] {
   for (const match of text.matchAll(URL_RE)) {
     const start = match.index ?? 0;
     let url = match[0];
-    const trailing = TRAILING.exec(url)?.[0] ?? "";
-    if (trailing) url = url.slice(0, -trailing.length);
+    url = trimTrailing(url);
 
     try {
       const parsed = new URL(url);
