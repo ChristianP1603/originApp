@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FLIP7_MAX_ROUND_POINTS } from "@/lib/domain/flip7";
+import { FLIP7_MAX_ROUND_POINTS, FLIP7_MIN_ROUND_POINTS } from "@/lib/domain/flip7";
 
 export const MAX_GUEST_NAME_LENGTH = 40;
 
@@ -35,17 +35,20 @@ export const createFlip7GameSchema = z
   });
 
 /**
- * Points of one round as typed into a form field. Only plain digits are
- * accepted: no sign, decimals, exponent ("1e2") or hex ("0x1F"), and a
+ * Points of one round as typed into a form field. Plain digits with an
+ * optional leading minus are accepted: no plus sign, decimals, exponent ("1e2") or hex ("0x1F"), and a
  * missing value (null) is an error instead of silently becoming 0.
  */
 export const flip7PointsSchema = z
   .string({ error: "Bitte gib gültige Punkte ein." })
   .trim()
-  .regex(/^\d{1,3}$/, { error: "Bitte gib gültige Punkte (ganze Zahl ab 0) ein." })
-  .transform(Number)
+  .regex(/^-?\d{1,3}$/, { error: "Bitte gib gültige Punkte (ganze Zahl) ein." })
+  .transform((s) => Number(s) + 0) // normalises "-0" to 0
   .refine((n) => n <= FLIP7_MAX_ROUND_POINTS, {
     error: `Höchstens ${FLIP7_MAX_ROUND_POINTS} Punkte pro Runde.`,
+  })
+  .refine((n) => n >= FLIP7_MIN_ROUND_POINTS, {
+    error: `Mindestens ${FLIP7_MIN_ROUND_POINTS} Punkte pro Runde.`,
   });
 
 export const flip7GameRefSchema = z.object({

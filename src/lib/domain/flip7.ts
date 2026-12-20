@@ -3,6 +3,7 @@
  *
  * Rules as confirmed by the group:
  * - Only the total of each round per player is entered (0 for a bust).
+ *   Totals may be negative ("With a Vengeance" Brutal mode).
  * - The game ends after the round in which at least one player reaches
  *   the target score (200 by default). The whole round is always played out.
  * - The highest total wins. If several players share the highest total,
@@ -13,6 +14,12 @@ export const FLIP7_TARGET_SCORE = 200;
 
 /** Upper bound for a single round total; protects against typos. */
 export const FLIP7_MAX_ROUND_POINTS = 500;
+
+/**
+ * Lower bound for a single round total. Negative rounds exist in the
+ * "With a Vengeance" Brutal mode (modifiers and Flip 7 penalties).
+ */
+export const FLIP7_MIN_ROUND_POINTS = -100;
 
 export type Flip7Round = {
   /** Player id -> points of this round. */
@@ -33,7 +40,7 @@ export type Flip7Result =
 export function isValidRoundPoints(points: number): boolean {
   return (
     Number.isInteger(points) &&
-    points >= 0 &&
+    points >= FLIP7_MIN_ROUND_POINTS &&
     points <= FLIP7_MAX_ROUND_POINTS
   );
 }
