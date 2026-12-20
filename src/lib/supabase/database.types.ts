@@ -225,6 +225,116 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dutch_games": {
+                  Row: {
+                    "created_at": string,"created_by": string,"group_id": string,"id": string,"target_score": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"group_id": string,"id"?: string,"target_score"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"group_id"?: string,"id"?: string,"target_score"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dutch_games_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dutch_games_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dutch_players": {
+                  Row: {
+                    "game_id": string,"group_id": string,"guest_name": string | null,"id": string,"position": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": string,"group_id": string,"guest_name"?: string | null,"id"?: string,"position": number,"user_id"?: string | null
+                  }
+                  Update: {
+                    "game_id"?: string,"group_id"?: string,"guest_name"?: string | null,"id"?: string,"position"?: number,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dutch_players_game_id_group_id_fkey"
+      columns: ["game_id","group_id"]
+isOneToOne: false
+      referencedRelation: "dutch_games"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "dutch_players_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dutch_rounds": {
+                  Row: {
+                    "created_at": string,"created_by": string,"game_id": string,"group_id": string,"round_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"game_id": string,"group_id": string,"round_number": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"game_id"?: string,"group_id"?: string,"round_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dutch_rounds_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dutch_rounds_game_id_group_id_fkey"
+      columns: ["game_id","group_id"]
+isOneToOne: false
+      referencedRelation: "dutch_games"
+      referencedColumns: ["id","group_id"]
+    }
+                  ]
+                },"dutch_scores": {
+                  Row: {
+                    "game_id": string,"group_id": string,"player_id": string,"points": number,"round_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": string,"group_id": string,"player_id": string,"points": number,"round_number": number
+                  }
+                  Update: {
+                    "game_id"?: string,"group_id"?: string,"player_id"?: string,"points"?: number,"round_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dutch_scores_game_id_group_id_fkey"
+      columns: ["game_id","group_id"]
+isOneToOne: false
+      referencedRelation: "dutch_games"
+      referencedColumns: ["id","group_id"]
+    },{
+      foreignKeyName: "dutch_scores_game_id_player_id_fkey"
+      columns: ["game_id","player_id"]
+isOneToOne: false
+      referencedRelation: "dutch_players"
+      referencedColumns: ["game_id","id"]
+    },{
+      foreignKeyName: "dutch_scores_game_id_round_number_fkey"
+      columns: ["game_id","round_number"]
+isOneToOne: false
+      referencedRelation: "dutch_rounds"
+      referencedColumns: ["game_id","round_number"]
+    }
+                  ]
                 },"flip7_games": {
                   Row: {
                     "created_at": string,"created_by": string,"group_id": string,"id": string,"target_score": number
@@ -656,6 +766,9 @@ isOneToOne: false
 "accept_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"add_dutch_round":
+{ Args: { "p_game_id": string,"p_scores": Json }; Returns: number
+                           },
 "add_flip7_round":
 { Args: { "p_game_id": string,"p_scores": Json }; Returns: number
                            },
@@ -673,6 +786,9 @@ isOneToOne: false
 "confirm_event_date":
 { Args: { "p_option_id": string }; Returns: undefined
                            },
+"create_dutch_game":
+{ Args: { "p_group_id": string,"p_guest_names": (string)[],"p_member_ids": (string)[],"p_target_score"?: number }; Returns: string
+                           },
 "create_flip7_game":
 { Args: { "p_group_id": string,"p_guest_names": (string)[],"p_member_ids": (string)[],"p_target_score"?: number }; Returns: string
                            },
@@ -681,6 +797,9 @@ isOneToOne: false
                            },
 "create_poll":
 { Args: { "p_group_id": string,"p_multiple": boolean,"p_options": (string)[],"p_question": string }; Returns: string
+                           },
+"delete_last_dutch_round":
+{ Args: { "p_game_id": string }; Returns: undefined
                            },
 "delete_last_flip7_round":
 { Args: { "p_game_id": string }; Returns: undefined
@@ -704,6 +823,9 @@ isOneToOne: false
                            },
 "is_member_of_group":
 { Args: { "p_group_id": string,"p_user_id": string }; Returns: boolean
+                           },
+"replace_last_dutch_round":
+{ Args: { "p_game_id": string,"p_scores": Json }; Returns: number
                            },
 "replace_last_flip7_round":
 { Args: { "p_game_id": string,"p_scores": Json }; Returns: number
