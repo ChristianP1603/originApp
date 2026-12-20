@@ -68,3 +68,23 @@ describe("csv", () => {
     expect(toCsv([["a", "b"], ["1", "x;y"]])).toBe('\uFEFFa;b\r\n1;"x;y"\r\n');
   });
 });
+
+import { pieSegments } from "./expense-stats";
+
+describe("pieSegments", () => {
+  it("covers the full circle without gaps", () => {
+    const s = pieSegments([{ key: "a", cents: 1 }, { key: "b", cents: 2 }, { key: "c", cents: 3 }]);
+    expect(s[0].start).toBe(0);
+    expect(s[2].end).toBe(1);
+    for (let i = 1; i < s.length; i++) expect(s[i].start).toBe(s[i - 1].end);
+    expect(s.reduce((a, x) => a + x.fraction, 0)).toBeCloseTo(1);
+  });
+  it("skips zero and negative values; empty for no data", () => {
+    expect(pieSegments([])).toEqual([]);
+    expect(pieSegments([{ key: "a", cents: 0 }, { key: "b", cents: -5 }])).toEqual([]);
+    expect(pieSegments([{ key: "a", cents: 0 }, { key: "b", cents: 7 }])).toHaveLength(1);
+  });
+  it("a single value is the whole circle", () => {
+    expect(pieSegments([{ key: "a", cents: 5 }])[0]).toMatchObject({ fraction: 1, start: 0, end: 1 });
+  });
+});
