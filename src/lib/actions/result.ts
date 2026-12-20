@@ -1,1 +1,1 @@
-export type ActionState = { error?: string } | undefined;
+export type ActionState = { error?: string; ok?: boolean } | undefined;

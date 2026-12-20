@@ -7,6 +7,7 @@ import { canManageEvents } from "@/lib/auth/roles";
 import { deleteTripAction } from "@/lib/actions/expenses";
 import { loadExpenseOverview } from "@/lib/data/expenses";
 import { BalancesCard, DeleteButton, ExpenseList, MySummaryCard } from "../../expense-views";
+import { SettlementForm } from "../../settlement-form";
 import { NewExpense } from "../../new-expense";
 import { TripForm } from "../../trip-form";
 
@@ -57,10 +58,10 @@ export default async function TripPage({ params }: PageProps<"/g/[groupId]/ausga
       )}
 
       <ReviewNotice groupId={group.id} expenses={data.expenses} />
-      <MySummaryCard groupId={group.id} tripId={trip.id} data={data} names={names} userId={user.id} />
-      <BalancesCard groupId={group.id} tripId={trip.id} data={data} names={names} />
-
       <NewExpense groupId={group.id} tripId={trip.id} people={people} currentUserId={user.id} today={today} />
+      <SettlementForm groupId={group.id} tripId={trip.id} people={people} currentUserId={user.id} />
+      <MySummaryCard groupId={group.id} tripId={trip.id} data={data} names={names} userId={user.id} />
+      <BalancesCard groupId={group.id} tripId={trip.id} data={data} names={names} userId={user.id} isOrga={canModerate} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">Verlauf</h2>
