@@ -10,7 +10,7 @@ export const MAX_AMOUNT_CENTS = 100_000_000; // 1,000,000.00 EUR
  * with at most two decimals and not above MAX_AMOUNT_CENTS.
  */
 export function parseEuroToCents(input: string): number | null {
-  const trimmed = input.trim().replace(/\s/g, "").replace(/€$/, "");
+  const trimmed = input.trim().replace(/\s*€$/, "").trim();
   if (trimmed === "") return null;
 
   // German format: "." groups thousands, "," is the decimal separator.
