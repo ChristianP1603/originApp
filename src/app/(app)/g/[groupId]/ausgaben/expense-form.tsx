@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { SubmitButton } from "@/components/form-submit";
+import { Button } from "@/components/ui/button";
 import { createExpenseAction } from "@/lib/actions/expenses";
 import type { ActionState } from "@/lib/actions/result";
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from "@/lib/validation/expenses";
@@ -39,20 +39,26 @@ export function ExpenseForm({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [mode, setMode] = useState<(typeof MODES)[number]["value"]>("equal");
-  const [state, action] = useActionState(
-    async (prev: ActionState, formData: FormData) => {
-      const result = await createExpenseAction(prev, formData);
+  const [state, setState] = useState<ActionState>(undefined);
+  const [pending, startTransition] = useTransition();
+
+  // A plain submit handler instead of a form action: React resets the form
+  // after an action, which would wipe the inputs when validation fails.
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startTransition(async () => {
+      const result = await createExpenseAction(undefined, formData);
+      setState(result);
       if (!result?.error) {
         formRef.current?.reset();
         setMode("equal");
       }
-      return result;
-    },
-    undefined,
-  );
+    });
+  }
 
   return (
-    <form ref={formRef} action={action} className="flex flex-col gap-3">
+    <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-3">
       <input type="hidden" name="groupId" value={groupId} />
       {tripId && <input type="hidden" name="tripId" value={tripId} />}
       <div className="flex flex-col gap-2">
@@ -146,9 +152,9 @@ export function ExpenseForm({
           {state.error}
         </p>
       )}
-      <SubmitButton pendingLabel="Wird gespeichert ..." className="w-fit">
-        Ausgabe speichern
-      </SubmitButton>
+      <Button type="submit" disabled={pending} className="w-fit">
+        {pending ? "Wird gespeichert ..." : "Ausgabe speichern"}
+      </Button>
     </form>
   );
 }
