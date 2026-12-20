@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { BarChart3, CalendarDays, Images, Pin, Settings, Spade, Wallet } from "lucide-react";
+import { BarChart3, CalendarDays, Images, Layers, Pin, Settings, Spade, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -11,6 +11,7 @@ const ITEMS = [
   { segment: "fotos", label: "Fotos", icon: Images },
   { segment: "ausgaben", label: "Ausgaben", icon: Wallet },
   { segment: "flip7", label: "Flip 7", icon: Spade },
+  { segment: "dutch", label: "Dutch", icon: Layers },
   { segment: "statistiken", label: "Statistiken", icon: BarChart3 },
   { segment: "einstellungen", label: "Gruppe", icon: Settings },
 ] as const;
