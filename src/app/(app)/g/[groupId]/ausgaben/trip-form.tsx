@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SubmitButton } from "@/components/form-submit";
+import { Button } from "@/components/ui/button";
+import type { ActionState } from "@/lib/actions/result";
 import { createTripAction } from "@/lib/actions/expenses";
 
 export function TripForm({
@@ -15,9 +16,20 @@ export function TripForm({
   people: { id: string; name: string }[];
   currentUserId: string;
 }) {
-  const [state, action] = useActionState(createTripAction, undefined);
+  const [state, setState] = useState<ActionState>(undefined);
+  const [pending, startTransition] = useTransition();
+
+  // Plain submit handler so that a validation error keeps the inputs.
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startTransition(async () => {
+      setState(await createTripAction(undefined, formData));
+    });
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-3">
       <input type="hidden" name="groupId" value={groupId} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="trip-name">Name des Urlaubs</Label>
@@ -44,9 +56,9 @@ export function TripForm({
           {state.error}
         </p>
       )}
-      <SubmitButton pendingLabel="Wird angelegt ..." className="w-fit">
-        Urlaub anlegen
-      </SubmitButton>
+      <Button type="submit" disabled={pending} className="w-fit">
+        {pending ? "Wird angelegt ..." : "Urlaub anlegen"}
+      </Button>
     </form>
   );
 }
