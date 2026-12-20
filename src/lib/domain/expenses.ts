@@ -43,7 +43,8 @@ export function splitByWeights(
 
   // Integer arithmetic only: floor(amount * w / total) via BigInt so that
   // large amounts cannot overflow.
-  const base: Shares = {};
+  // Null prototype so ids like "__proto__" are plain keys.
+  const base: Shares = Object.create(null);
   const remainders: { id: string; rem: bigint }[] = [];
   let assigned = 0;
   for (const id of ids) {
@@ -96,7 +97,7 @@ export function computeBalances(
   expenses: readonly ExpenseInput[],
   settlements: readonly SettlementInput[],
 ): Record<string, number> {
-  const balances: Record<string, number> = {};
+  const balances: Record<string, number> = Object.create(null);
   const add = (id: string, delta: number) => {
     balances[id] = (balances[id] ?? 0) + delta;
   };
