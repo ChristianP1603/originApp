@@ -6,7 +6,7 @@ import { canManageEvents } from "@/lib/auth/roles";
 import { loadExpenseOverview } from "@/lib/data/expenses";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BalancesCard, ExpenseList } from "./expense-views";
-import { ExpenseForm } from "./expense-form";
+import { NewExpense } from "./new-expense";
 import { TripForm } from "./trip-form";
 
 export const metadata: Metadata = { title: "Ausgaben" };
@@ -54,14 +54,7 @@ export default async function AusgabenPage({ params }: PageProps<"/g/[groupId]/a
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Neue Ausgabe</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ExpenseForm groupId={group.id} tripId={null} people={data.members} currentUserId={user.id} today={today} />
-        </CardContent>
-      </Card>
+      <NewExpense groupId={group.id} tripId={null} people={data.members} currentUserId={user.id} today={today} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">Verlauf</h2>

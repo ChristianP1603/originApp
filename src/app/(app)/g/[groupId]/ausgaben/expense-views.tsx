@@ -1,4 +1,15 @@
-import { Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Banknote,
+  Bed,
+  Car,
+  Receipt,
+  ShoppingBag,
+  Ticket,
+  Trash2,
+  Utensils,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from "@/lib/validation/expenses";
@@ -9,6 +20,29 @@ import {
   deleteSettlementAction,
 } from "@/lib/actions/expenses";
 import type { ExpenseOverview } from "@/lib/data/expenses";
+
+const CATEGORY_ICON: Record<string, LucideIcon> = {
+  essen: Utensils,
+  unterkunft: Bed,
+  transport: Car,
+  freizeit: Ticket,
+  einkauf: ShoppingBag,
+};
+
+function initials(name: string) {
+  return name.trim().slice(0, 2).toUpperCase();
+}
+
+function Avatar({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium"
+    >
+      {initials(name)}
+    </span>
+  );
+}
 
 const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -34,13 +68,18 @@ export function BalancesCard({
         {entries.length === 0 ? (
           <p className="text-sm text-muted-foreground">Alles ausgeglichen.</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-col divide-y rounded-md border">
             {entries.map(([id, cents]) => (
-              <li key={id} className="flex justify-between">
-                <span>{name(id)}</span>
-                <span className={cents > 0 ? "text-primary" : "text-destructive"}>
-                  {cents > 0 ? "bekommt " : "schuldet "}
-                  {formatCents(Math.abs(cents))}
+              <li key={id} className="flex items-center gap-3 p-3 text-sm">
+                <Avatar name={name(id)} />
+                <span className="min-w-0 flex-1 truncate font-medium">{name(id)}</span>
+                <span className="text-right">
+                  <span className="block text-xs text-muted-foreground">{cents > 0 ? "bekommt" : "schuldet"}</span>
+                  <span
+                    className={`font-semibold tabular-nums ${cents > 0 ? "text-primary" : "text-destructive"}`}
+                  >
+                    {formatCents(Math.abs(cents))}
+                  </span>
                 </span>
               </li>
             ))}
@@ -51,9 +90,15 @@ export function BalancesCard({
             <h3 className="text-sm font-medium">Vereinfachter Ausgleich</h3>
             <ul className="flex flex-col gap-2">
               {data.transfers.map((t) => (
-                <li key={`${t.from}-${t.to}`} className="flex items-center justify-between gap-2 text-sm">
-                  <span>
-                    {name(t.from)} zahlt {formatCents(t.amountCents)} an {name(t.to)}
+                <li
+                  key={`${t.from}-${t.to}`}
+                  className="flex flex-col gap-2 rounded-md border p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium">{name(t.from)}</span>
+                    <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                    <span className="font-medium">{name(t.to)}</span>
+                    <span className="font-semibold tabular-nums">{formatCents(t.amountCents)}</span>
                   </span>
                   <form action={createSettlementAction}>
                     <input type="hidden" name="groupId" value={groupId} />
@@ -97,21 +142,29 @@ export function ExpenseList({
     <ul className="flex flex-col divide-y rounded-md border bg-card">
       {data.expenses.map((e) => {
         const who = Object.keys(e.shares);
+        const Icon = CATEGORY_ICON[e.category] ?? Receipt;
+        const label = (EXPENSE_CATEGORIES as readonly string[]).includes(e.category)
+          ? CATEGORY_LABEL[e.category as (typeof EXPENSE_CATEGORIES)[number]]
+          : e.category;
         return (
-          <li key={e.id} className="flex items-start justify-between gap-3 p-3 text-sm">
-            <div className="min-w-0">
-              <p className="font-medium">{e.description}</p>
+          <li key={e.id} className="flex items-start gap-3 p-3 text-sm">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted" title={label}>
+              <Icon className="size-4" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="truncate font-medium">{e.description}</p>
+                <p className="shrink-0 font-semibold tabular-nums">{formatCents(e.amountCents)}</p>
+              </div>
               <p className="text-muted-foreground">
-                {name(e.paidBy)} hat {formatCents(e.amountCents)} bezahlt
-                {e.tripId && tripName.get(e.tripId) ? ` (${tripName.get(e.tripId)})` : ""}
+                {name(e.paidBy)} hat bezahlt · {dateFormat.format(new Date(`${e.expenseDate}T00:00:00Z`))}
               </p>
-              <p className="text-muted-foreground">
-                {(EXPENSE_CATEGORIES as readonly string[]).includes(e.category)
-                  ? CATEGORY_LABEL[e.category as (typeof EXPENSE_CATEGORIES)[number]]
-                  : e.category}{" "}
-                · {dateFormat.format(new Date(`${e.expenseDate}T00:00:00Z`))} · für {who.map(name).join(", ")}
+              <p className="text-xs text-muted-foreground">
+                {label}
+                {e.tripId && tripName.get(e.tripId) ? ` · ${tripName.get(e.tripId)}` : ""} · für{" "}
+                {who.map(name).join(", ")}
               </p>
-              {e.note && <p className="whitespace-pre-line text-muted-foreground">{e.note}</p>}
+              {e.note && <p className="mt-1 whitespace-pre-line text-muted-foreground">{e.note}</p>}
             </div>
             {(canModerate || e.createdBy === userId) && (
               <DeleteButton action={deleteExpenseAction} groupId={groupId} id={e.id} label="Ausgabe löschen" />
@@ -120,13 +173,18 @@ export function ExpenseList({
         );
       })}
       {data.settlements.map((s) => (
-        <li key={s.id} className="flex items-start justify-between gap-3 p-3 text-sm">
-          <div className="min-w-0">
-            <p className="font-medium">Ausgleichszahlung</p>
+        <li key={s.id} className="flex items-start gap-3 p-3 text-sm">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+            <Banknote className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-medium">Ausgleichszahlung</p>
+              <p className="shrink-0 font-semibold tabular-nums">{formatCents(s.amountCents)}</p>
+            </div>
             <p className="text-muted-foreground">
-              {name(s.fromUser)} hat {formatCents(s.amountCents)} an {name(s.toUser)} gezahlt
+              {name(s.fromUser)} an {name(s.toUser)} · {dateFormat.format(new Date(s.createdAt))}
             </p>
-            <p className="text-muted-foreground">{dateFormat.format(new Date(s.createdAt))}</p>
           </div>
           {(canModerate || s.createdBy === userId) && (
             <DeleteButton action={deleteSettlementAction} groupId={groupId} id={s.id} label="Zahlung löschen" />

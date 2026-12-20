@@ -6,9 +6,8 @@ import { isUuid, requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { deleteTripAction } from "@/lib/actions/expenses";
 import { loadExpenseOverview } from "@/lib/data/expenses";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BalancesCard, DeleteButton, ExpenseList } from "../../expense-views";
-import { ExpenseForm } from "../../expense-form";
+import { NewExpense } from "../../new-expense";
 
 export const metadata: Metadata = { title: "Urlaub" };
 
@@ -42,14 +41,7 @@ export default async function TripPage({ params }: PageProps<"/g/[groupId]/ausga
 
       <BalancesCard groupId={group.id} tripId={trip.id} data={data} names={names} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Neue Ausgabe</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ExpenseForm groupId={group.id} tripId={trip.id} people={people} currentUserId={user.id} today={today} />
-        </CardContent>
-      </Card>
+      <NewExpense groupId={group.id} tripId={trip.id} people={people} currentUserId={user.id} today={today} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">Verlauf</h2>
