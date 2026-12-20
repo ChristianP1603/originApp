@@ -154,3 +154,54 @@ export function suggestTransfers(
 function assertCents(n: number) {
   if (!Number.isSafeInteger(n) || n < 0) throw new Error("invalid amount");
 }
+
+export type SplitMode = "equal" | "exact" | "percent" | "shares";
+
+export type SplitError =
+  | "no_participants"
+  | "invalid_value"
+  | "exact_mismatch"
+  | "percent_mismatch"
+  | "zero_weights";
+
+/**
+ * Builds the shares of one expense for the chosen split mode.
+ * `value` per participant: exact = cents, percent = basis points (1 % = 100),
+ * shares = integer weight, equal = ignored. Exact amounts must add up to the
+ * total, percentages to 100 %. Percent and share splits use the largest
+ * remainder method, so the result always adds up exactly.
+ */
+export function buildShares(
+  mode: SplitMode,
+  amountCents: number,
+  entries: readonly { id: string; value: number }[],
+): { shares: Shares } | { error: SplitError } {
+  assertCents(amountCents);
+  if (entries.length === 0) return { error: "no_participants" };
+  if (new Set(entries.map((e) => e.id)).size !== entries.length) {
+    return { error: "invalid_value" };
+  }
+
+  if (mode === "equal") {
+    return { shares: splitEqual(amountCents, entries.map((e) => e.id)) };
+  }
+  if (!entries.every((e) => Number.isSafeInteger(e.value) && e.value >= 0)) {
+    return { error: "invalid_value" };
+  }
+  const shares: Shares = Object.create(null);
+  if (mode === "exact") {
+    for (const e of entries) shares[e.id] = e.value;
+    return validateExactSplit(amountCents, shares)
+      ? { shares }
+      : { error: "exact_mismatch" };
+  }
+  const total = entries.reduce((a, e) => a + e.value, 0);
+  if (mode === "percent" && total !== 10_000) return { error: "percent_mismatch" };
+  if (total === 0) return { error: "zero_weights" };
+  return {
+    shares: splitByWeights(
+      amountCents,
+      Object.fromEntries(entries.map((e) => [e.id, e.value])),
+    ),
+  };
+}
