@@ -205,3 +205,51 @@ export function buildShares(
     ),
   };
 }
+
+export type Debt = { from: string; to: string; amountCents: number };
+
+/**
+ * Who owes whom directly (Splitwise "friend balances"), without the
+ * simplification of suggestTransfers. Debts between two people are netted
+ * against each other; settlements reduce them. Only positive debts are
+ * returned, sorted by from, then to.
+ */
+export function pairwiseDebts(
+  expenses: readonly ExpenseInput[],
+  settlements: readonly SettlementInput[],
+): Debt[] {
+  const raw = new Map<string, number>();
+  const key = (a: string, b: string) => `${a}\u0000${b}`;
+  const add = (a: string, b: string, delta: number) => {
+    if (a === b) return;
+    raw.set(key(a, b), (raw.get(key(a, b)) ?? 0) + delta);
+  };
+  for (const e of expenses) {
+    for (const [user, share] of Object.entries(e.shares)) add(user, e.paidBy, share);
+  }
+  for (const s of settlements) add(s.fromUser, s.toUser, -s.amountCents);
+
+  const debts: Debt[] = [];
+  const seen = new Set<string>();
+  for (const k of raw.keys()) {
+    const [a, b] = k.split("\u0000");
+    const pair = a < b ? key(a, b) : key(b, a);
+    if (seen.has(pair)) continue;
+    seen.add(pair);
+    // Positive: a owes b. Negative: b owes a.
+    const net = (raw.get(key(a, b)) ?? 0) - (raw.get(key(b, a)) ?? 0);
+    if (net > 0) debts.push({ from: a, to: b, amountCents: net });
+    if (net < 0) debts.push({ from: b, to: a, amountCents: -net });
+  }
+  return debts.sort((x, y) =>
+    x.from === y.from ? (x.to < y.to ? -1 : 1) : x.from < y.from ? -1 : 1,
+  );
+}
+
+/** Totals and per-person debts from the point of view of one user. */
+export function summarizeFor(debts: readonly Debt[], userId: string) {
+  const iOwe = debts.filter((d) => d.from === userId);
+  const owedToMe = debts.filter((d) => d.to === userId);
+  const sum = (list: readonly Debt[]) => list.reduce((a, d) => a + d.amountCents, 0);
+  return { iOwe, owedToMe, totalIOwe: sum(iOwe), totalOwedToMe: sum(owedToMe) };
+}

@@ -1,6 +1,8 @@
 import "server-only";
 import {
   computeBalances,
+  pairwiseDebts,
+  type Debt,
   suggestTransfers,
   type ExpenseInput,
   type SettlementInput,
@@ -26,12 +28,16 @@ export type SettlementRow = SettlementInput & { id: string; tripId: string | nul
 export type TripRow = { id: string; name: string; createdBy: string; memberIds: string[] };
 
 export type ExpenseOverview = {
+  /** Number of comments per expense id. */
+  commentCounts: Record<string, number>;
   members: { id: string; name: string }[];
   trips: TripRow[];
   expenses: ExpenseRow[];
   settlements: SettlementRow[];
   balances: Record<string, number>;
   transfers: Transfer[];
+  /** Direct debts between two people (not simplified). */
+  debts: Debt[];
 };
 
 /**
@@ -40,7 +46,7 @@ export type ExpenseOverview = {
  */
 export async function loadExpenseOverview(groupId: string, tripId: string | null): Promise<ExpenseOverview> {
   const supabase = await createClient();
-  const [members, trips, tripMembers, expenses, shares, settlements] = await Promise.all([
+  const [members, trips, tripMembers, expenses, shares, settlements, comments] = await Promise.all([
     supabase
       .from("group_members")
       .select("user_id, profiles!inner(display_name)")
@@ -60,7 +66,11 @@ export async function loadExpenseOverview(groupId: string, tripId: string | null
       .select("id, trip_id, from_user, to_user, amount_cents, created_by, created_at")
       .eq("group_id", groupId)
       .order("created_at", { ascending: false }),
+    supabase.from("expense_comments").select("expense_id").eq("group_id", groupId),
   ]);
+
+  const commentCounts: Record<string, number> = {};
+  for (const c of comments.data ?? []) commentCounts[c.expense_id] = (commentCounts[c.expense_id] ?? 0) + 1;
 
   const sharesByExpense = new Map<string, Record<string, number>>();
   for (const s of shares.data ?? []) {
@@ -97,6 +107,7 @@ export async function loadExpenseOverview(groupId: string, tripId: string | null
   const balances = computeBalances(scopedExpenses as ExpenseInput[], scopedSettlements);
 
   return {
+    commentCounts,
     members: (members.data ?? []).map((m) => ({ id: m.user_id, name: m.profiles.display_name })),
     trips: (trips.data ?? []).map((t) => ({
       id: t.id,
@@ -108,5 +119,6 @@ export async function loadExpenseOverview(groupId: string, tripId: string | null
     settlements: scopedSettlements,
     balances,
     transfers: suggestTransfers(balances),
+    debts: pairwiseDebts(scopedExpenses as ExpenseInput[], scopedSettlements),
   };
 }

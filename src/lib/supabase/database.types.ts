@@ -593,6 +593,30 @@ isOneToOne: false
                     "expense_id"?: string,"group_id"?: string,"share_cents"?: number,"user_id"?: string
                   }
                   Relationships: []
+                },"expense_comments": {
+                  Row: {
+                    "body": string,"created_at": string,"expense_id": string,"group_id": string,"id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"expense_id": string,"group_id": string,"id"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"expense_id"?: string,"group_id"?: string,"id"?: string,"user_id"?: string
+                  }
+                  Relationships: []
+                },"expense_activity": {
+                  Row: {
+                    "actor_id": string | null,"amount_cents": number | null,"created_at": string,"group_id": string,"id": string,"kind": string,"summary": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"amount_cents"?: number | null,"created_at"?: string,"group_id": string,"id"?: string,"kind": string,"summary": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"amount_cents"?: number | null,"created_at"?: string,"group_id"?: string,"id"?: string,"kind"?: string,"summary"?: string
+                  }
+                  Relationships: []
                 },"settlements": {
                   Row: {
                     "amount_cents": number,"created_at": string,"created_by": string,"from_user": string,"group_id": string,"id": string,"to_user": string,"trip_id": string | null
@@ -611,7 +635,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_trip":
+            "add_expense_comment":
+{ Args: { "p_body": string,"p_expense_id": string }; Returns: string
+                           },
+"update_expense":
+{ Args: { "p_amounts": (number)[],"p_amount_cents": number,"p_category"?: string,"p_description": string,"p_expense_date": string,"p_expense_id": string,"p_note"?: string | null,"p_paid_by": string,"p_user_ids": (string)[] }; Returns: undefined
+                           },
+"update_trip":
+{ Args: { "p_member_ids": (string)[],"p_name": string,"p_trip_id": string }; Returns: undefined
+                           },
+"create_trip":
 { Args: { "p_group_id": string,"p_member_ids": (string)[],"p_name": string }; Returns: string
                            },
 "create_expense":

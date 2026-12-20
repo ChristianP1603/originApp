@@ -6,8 +6,9 @@ import { isUuid, requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { deleteTripAction } from "@/lib/actions/expenses";
 import { loadExpenseOverview } from "@/lib/data/expenses";
-import { BalancesCard, DeleteButton, ExpenseList } from "../../expense-views";
+import { BalancesCard, DeleteButton, ExpenseList, MySummaryCard } from "../../expense-views";
 import { NewExpense } from "../../new-expense";
+import { TripForm } from "../../trip-form";
 
 export const metadata: Metadata = { title: "Urlaub" };
 
@@ -39,6 +40,21 @@ export default async function TripPage({ params }: PageProps<"/g/[groupId]/ausga
       <h1 className="text-xl font-semibold">{trip.name}</h1>
       <p className="text-sm text-muted-foreground">Dabei: {people.map((p) => p.name).join(", ")}</p>
 
+      {(canModerate || trip.createdBy === user.id) && (
+        <details className="rounded-lg border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-medium">Urlaub bearbeiten</summary>
+          <div className="pt-3">
+            <TripForm
+              groupId={group.id}
+              people={data.members}
+              currentUserId={user.id}
+              initial={{ tripId: trip.id, name: trip.name, memberIds: trip.memberIds }}
+            />
+          </div>
+        </details>
+      )}
+
+      <MySummaryCard groupId={group.id} tripId={trip.id} data={data} names={names} userId={user.id} />
       <BalancesCard groupId={group.id} tripId={trip.id} data={data} names={names} />
 
       <NewExpense groupId={group.id} tripId={trip.id} people={people} currentUserId={user.id} today={today} />
