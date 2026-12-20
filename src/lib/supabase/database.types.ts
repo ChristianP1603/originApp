@@ -611,7 +611,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_trip":
+            "update_expense":
+{ Args: { "p_amounts": (number)[],"p_amount_cents": number,"p_category"?: string,"p_description": string,"p_expense_date": string,"p_expense_id": string,"p_note"?: string | null,"p_paid_by": string,"p_user_ids": (string)[] }; Returns: undefined
+                           },
+"update_trip":
+{ Args: { "p_member_ids": (string)[],"p_name": string,"p_trip_id": string }; Returns: undefined
+                           },
+"create_trip":
 { Args: { "p_group_id": string,"p_member_ids": (string)[],"p_name": string }; Returns: string
                            },
 "create_expense":

@@ -5,7 +5,7 @@ import { requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { loadExpenseOverview } from "@/lib/data/expenses";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BalancesCard, ExpenseList } from "./expense-views";
+import { BalancesCard, ExpenseList, MySummaryCard } from "./expense-views";
 import { NewExpense } from "./new-expense";
 import { TripForm } from "./trip-form";
 
@@ -20,6 +20,7 @@ export default async function AusgabenPage({ params }: PageProps<"/g/[groupId]/a
 
   return (
     <div className="flex flex-col gap-4">
+      <MySummaryCard groupId={group.id} tripId={null} data={data} names={names} userId={user.id} />
       <BalancesCard groupId={group.id} tripId={null} data={data} names={names} />
 
       <Card>

@@ -18,6 +18,7 @@ import {
 } from "@/lib/actions/groups";
 import { InviteCreator } from "./invite-creator";
 import { InviteLink } from "./invite-link";
+import { RenameGroup } from "./rename-group";
 
 export const metadata: Metadata = { title: "Gruppe" };
 
@@ -58,6 +59,17 @@ export default async function GroupSettingsPage({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{group.name}</h1>
+
+      {isAdmin && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Gruppe bearbeiten</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RenameGroup groupId={group.id} name={group.name} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

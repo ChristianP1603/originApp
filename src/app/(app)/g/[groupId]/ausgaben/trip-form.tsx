@@ -5,16 +5,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/actions/result";
-import { createTripAction } from "@/lib/actions/expenses";
+import { createTripAction, updateTripAction } from "@/lib/actions/expenses";
 
 export function TripForm({
   groupId,
   people,
   currentUserId,
+  initial,
 }: {
   groupId: string;
   people: { id: string; name: string }[];
   currentUserId: string;
+  /** Existing trip to edit. */
+  initial?: { tripId: string; name: string; memberIds: string[] };
 }) {
   const [state, setState] = useState<ActionState>(undefined);
   const [pending, startTransition] = useTransition();
@@ -24,16 +27,19 @@ export function TripForm({
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      setState(await createTripAction(undefined, formData));
+      setState(
+        initial ? await updateTripAction(undefined, formData) : await createTripAction(undefined, formData),
+      );
     });
   }
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
       <input type="hidden" name="groupId" value={groupId} />
+      {initial && <input type="hidden" name="tripId" value={initial.tripId} />}
       <div className="flex flex-col gap-2">
         <Label htmlFor="trip-name">Name des Urlaubs</Label>
-        <Input id="trip-name" name="name" required maxLength={80} />
+        <Input id="trip-name" name="name" required maxLength={80} defaultValue={initial?.name} />
       </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">Wer war dabei?</legend>
@@ -44,7 +50,7 @@ export function TripForm({
                 type="checkbox"
                 name="memberIds"
                 value={p.id}
-                defaultChecked={p.id === currentUserId}
+                defaultChecked={initial ? initial.memberIds.includes(p.id) : p.id === currentUserId}
               />
               {p.name}
             </label>
@@ -57,7 +63,7 @@ export function TripForm({
         </p>
       )}
       <Button type="submit" disabled={pending} className="w-fit">
-        {pending ? "Wird angelegt ..." : "Urlaub anlegen"}
+        {pending ? "Wird gespeichert ..." : initial ? "Änderungen speichern" : "Urlaub anlegen"}
       </Button>
     </form>
   );

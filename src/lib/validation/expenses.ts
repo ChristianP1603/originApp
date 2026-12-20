@@ -110,3 +110,9 @@ export const deleteRefSchema = z.object({
   groupId: z.uuid(),
   id: z.uuid(),
 });
+
+export const updateExpenseSchema = createExpenseSchema.omit({ tripId: true }).extend({
+  expenseId: z.uuid(),
+});
+
+export const updateTripSchema = createTripSchema.extend({ tripId: z.uuid() });

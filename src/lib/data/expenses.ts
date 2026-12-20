@@ -1,6 +1,8 @@
 import "server-only";
 import {
   computeBalances,
+  pairwiseDebts,
+  type Debt,
   suggestTransfers,
   type ExpenseInput,
   type SettlementInput,
@@ -32,6 +34,8 @@ export type ExpenseOverview = {
   settlements: SettlementRow[];
   balances: Record<string, number>;
   transfers: Transfer[];
+  /** Direct debts between two people (not simplified). */
+  debts: Debt[];
 };
 
 /**
@@ -108,5 +112,6 @@ export async function loadExpenseOverview(groupId: string, tripId: string | null
     settlements: scopedSettlements,
     balances,
     transfers: suggestTransfers(balances),
+    debts: pairwiseDebts(scopedExpenses as ExpenseInput[], scopedSettlements),
   };
 }

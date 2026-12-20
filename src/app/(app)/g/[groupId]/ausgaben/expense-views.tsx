@@ -3,6 +3,7 @@ import {
   Banknote,
   Bed,
   Car,
+  Pencil,
   Receipt,
   ShoppingBag,
   Ticket,
@@ -10,10 +11,12 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from "@/lib/validation/expenses";
 import { formatCents } from "@/lib/domain/money";
+import { summarizeFor } from "@/lib/domain/expenses";
 import {
   createSettlementAction,
   deleteExpenseAction,
@@ -46,6 +49,94 @@ function Avatar({ name }: { name: string }) {
 
 const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
 
+/** Personal overview: totals and direct debts, like the Splitwise start page. */
+export function MySummaryCard({
+  groupId,
+  tripId,
+  data,
+  names,
+  userId,
+}: {
+  groupId: string;
+  tripId: string | null;
+  data: ExpenseOverview;
+  names: Map<string, string>;
+  userId: string;
+}) {
+  const name = (id: string) => names.get(id) ?? "Unbekannt";
+  const { iOwe, owedToMe, totalIOwe, totalOwedToMe } = summarizeFor(data.debts, userId);
+  const net = totalOwedToMe - totalIOwe;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Deine Gesamtsalden</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <dl className="grid grid-cols-3 gap-2 text-sm">
+          <div className="rounded-md border p-3">
+            <dt className="text-xs text-muted-foreground">Du bekommst</dt>
+            <dd className="font-semibold tabular-nums text-primary">{formatCents(totalOwedToMe)}</dd>
+          </div>
+          <div className="rounded-md border p-3">
+            <dt className="text-xs text-muted-foreground">Du schuldest</dt>
+            <dd className="font-semibold tabular-nums text-destructive">{formatCents(totalIOwe)}</dd>
+          </div>
+          <div className="rounded-md border p-3">
+            <dt className="text-xs text-muted-foreground">Gesamt</dt>
+            <dd className={`font-semibold tabular-nums ${net < 0 ? "text-destructive" : net > 0 ? "text-primary" : ""}`}>
+              {formatCents(net)}
+            </dd>
+          </div>
+        </dl>
+        {iOwe.length === 0 && owedToMe.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Du bist mit allen ausgeglichen.</p>
+        ) : (
+          <ul className="flex flex-col divide-y rounded-md border">
+            {[...iOwe, ...owedToMe].map((debt) => {
+              const mine = debt.from === userId;
+              const other = mine ? debt.to : debt.from;
+              return (
+                <li
+                  key={`${debt.from}-${debt.to}`}
+                  className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="flex items-center gap-3">
+                    <Avatar name={name(other)} />
+                    <span>
+                      {mine ? (
+                        <>
+                          Du schuldest <span className="font-medium">{name(other)}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-medium">{name(other)}</span> schuldet dir
+                        </>
+                      )}{" "}
+                      <span className={`font-semibold tabular-nums ${mine ? "text-destructive" : "text-primary"}`}>
+                        {formatCents(debt.amountCents)}
+                      </span>
+                    </span>
+                  </span>
+                  <form action={createSettlementAction}>
+                    <input type="hidden" name="groupId" value={groupId} />
+                    {tripId && <input type="hidden" name="tripId" value={tripId} />}
+                    <input type="hidden" name="fromUser" value={debt.from} />
+                    <input type="hidden" name="toUser" value={debt.to} />
+                    <input type="hidden" name="amountCents" value={debt.amountCents} />
+                    <Button type="submit" size="sm" variant="outline">
+                      Schulden beglichen
+                    </Button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function BalancesCard({
   groupId,
   tripId,
@@ -62,7 +153,7 @@ export function BalancesCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Salden</CardTitle>
+        <CardTitle>Salden der Gruppe</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {entries.length === 0 ? (
@@ -167,7 +258,18 @@ export function ExpenseList({
               {e.note && <p className="mt-1 whitespace-pre-line text-muted-foreground">{e.note}</p>}
             </div>
             {(canModerate || e.createdBy === userId) && (
-              <DeleteButton action={deleteExpenseAction} groupId={groupId} id={e.id} label="Ausgabe löschen" />
+              <div className="flex shrink-0">
+                <Button asChild size="icon" variant="ghost">
+                  <Link
+                    href={`/g/${groupId}/ausgaben/bearbeiten/${e.id}`}
+                    aria-label="Ausgabe bearbeiten"
+                    title="Ausgabe bearbeiten"
+                  >
+                    <Pencil className="size-4" />
+                  </Link>
+                </Button>
+                <DeleteButton action={deleteExpenseAction} groupId={groupId} id={e.id} label="Ausgabe löschen" />
+              </div>
             )}
           </li>
         );

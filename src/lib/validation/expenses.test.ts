@@ -71,3 +71,22 @@ describe("split values", () => {
     expect(parsePercentToBasisPoints("100,01")).toBeNull();
   });
 });
+
+import { updateExpenseSchema, updateTripSchema } from "./expenses";
+
+describe("update schemas", () => {
+  const base = {
+    groupId: G, expenseId: U1, paidBy: U1, amountCents: "5,00", description: "x",
+    expenseDate: "2026-12-20", participantIds: [U1], splitMode: "exact", category: "essen", note: "",
+  };
+  it("accepts a valid update and rejects zero amounts and bad ids", () => {
+    expect(updateExpenseSchema.safeParse(base).success).toBe(true);
+    expect(updateExpenseSchema.safeParse({ ...base, amountCents: "0" }).success).toBe(false);
+    expect(updateExpenseSchema.safeParse({ ...base, expenseId: "x" }).success).toBe(false);
+  });
+  it("trip update needs id, name and members", () => {
+    expect(updateTripSchema.safeParse({ groupId: G, tripId: U1, name: "A", memberIds: [U1] }).success).toBe(true);
+    expect(updateTripSchema.safeParse({ groupId: G, tripId: "x", name: "A", memberIds: [U1] }).success).toBe(false);
+    expect(updateTripSchema.safeParse({ groupId: G, tripId: U1, name: "A", memberIds: [] }).success).toBe(false);
+  });
+});

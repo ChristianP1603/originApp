@@ -11,6 +11,8 @@ import {
   createTripSchema,
   deleteRefSchema,
   parseSplitValue,
+  updateExpenseSchema,
+  updateTripSchema,
 } from "@/lib/validation/expenses";
 import type { ActionState } from "./result";
 
@@ -45,10 +47,19 @@ export async function createTripAction(_prev: ActionState, formData: FormData): 
   redirect(`${base(parsed.data.groupId)}/urlaub/${data}`);
 }
 
-export async function createExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = createExpenseSchema.safeParse({
-    groupId: formData.get("groupId"),
-    tripId: optional(formData.get("tripId")),
+type ExpenseFields = {
+  paidBy: string;
+  amountCents: number;
+  description: string;
+  expenseDate: string;
+  participantIds: string[];
+  splitMode: "equal" | "exact" | "percent" | "shares";
+  category: string;
+  note: string;
+};
+
+function rawExpenseFields(formData: FormData) {
+  return {
     paidBy: formData.get("paidBy"),
     amountCents: formData.get("amount") ?? "",
     description: formData.get("description") ?? "",
@@ -57,28 +68,48 @@ export async function createExpenseAction(_prev: ActionState, formData: FormData
     splitMode: formData.get("splitMode") ?? "equal",
     category: formData.get("category") ?? "allgemein",
     note: formData.get("note") ?? "",
-  });
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const d = parsed.data;
+  };
+}
 
-  await requireGroup(d.groupId);
-
+/**
+ * Computes the shares (pure, deterministic) from the validated fields. The
+ * database re-checks that they add up and rejects anything else.
+ */
+function buildExpenseShares(d: ExpenseFields, formData: FormData) {
   const entries = d.participantIds.map((id) => ({
     id,
     value: parseSplitValue(d.splitMode, String(formData.get(`value_${id}`) ?? "")),
   }));
   if (entries.some((e) => e.value === null)) return { error: "Bitte prüfe die Werte der Aufteilung." };
-
-  // Shares are computed here (pure, deterministic) and re-checked by the
-  // database, which rejects anything that does not add up.
   const built = buildShares(
     d.splitMode,
     d.amountCents,
     entries.map((e) => ({ id: e.id, value: e.value as number })),
   );
   if ("error" in built) return { error: SPLIT_ERRORS[built.error] };
-  const shares = built.shares;
-  const ids = Object.keys(shares);
+  const ids = Object.keys(built.shares);
+  return { ids, amounts: ids.map((id) => built.shares[id]) };
+}
+
+const rpcError = (code?: string, fallback = "Die Ausgabe konnte nicht gespeichert werden.") =>
+  code === "22023"
+    ? "Die Auswahl der Personen ist ungültig."
+    : code === "42501"
+      ? "Dazu fehlt dir die Berechtigung."
+      : fallback;
+
+export async function createExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = createExpenseSchema.safeParse({
+    groupId: formData.get("groupId"),
+    tripId: optional(formData.get("tripId")),
+    ...rawExpenseFields(formData),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+
+  await requireGroup(d.groupId);
+  const shares = buildExpenseShares(d, formData);
+  if ("error" in shares) return { error: shares.error };
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_expense", {
@@ -88,22 +119,76 @@ export async function createExpenseAction(_prev: ActionState, formData: FormData
     p_amount_cents: d.amountCents,
     p_description: d.description,
     p_expense_date: d.expenseDate,
-    p_user_ids: ids,
-    p_amounts: ids.map((id) => shares[id]),
+    p_user_ids: shares.ids,
+    p_amounts: shares.amounts,
     p_category: d.category,
     p_note: d.note === "" ? null : d.note,
+  });
+  if (error) return { error: rpcError(error.code) };
+
+  revalidatePath(base(d.groupId), "layout");
+  return undefined;
+}
+
+export async function updateExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = updateExpenseSchema.safeParse({
+    groupId: formData.get("groupId"),
+    expenseId: formData.get("expenseId"),
+    ...rawExpenseFields(formData),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+
+  await requireGroup(d.groupId);
+  const shares = buildExpenseShares(d, formData);
+  if ("error" in shares) return { error: shares.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_expense", {
+    p_expense_id: d.expenseId,
+    p_paid_by: d.paidBy,
+    p_amount_cents: d.amountCents,
+    p_description: d.description,
+    p_expense_date: d.expenseDate,
+    p_user_ids: shares.ids,
+    p_amounts: shares.amounts,
+    p_category: d.category,
+    p_note: d.note === "" ? null : d.note,
+  });
+  if (error) return { error: rpcError(error.code) };
+
+  revalidatePath(base(d.groupId), "layout");
+  redirect(base(d.groupId));
+}
+
+export async function updateTripAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = updateTripSchema.safeParse({
+    groupId: formData.get("groupId"),
+    tripId: formData.get("tripId"),
+    name: formData.get("name") ?? "",
+    memberIds: formData.getAll("memberIds").map(String),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+
+  await requireGroup(d.groupId);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_trip", {
+    p_trip_id: d.tripId,
+    p_name: d.name,
+    p_member_ids: d.memberIds,
   });
   if (error) {
     return {
       error:
         error.code === "22023"
-          ? "Die Auswahl der Personen ist ungültig."
-          : "Die Ausgabe konnte nicht gespeichert werden.",
+          ? "Eine Person kann nicht entfernt werden, solange sie in Ausgaben oder Zahlungen des Urlaubs vorkommt."
+          : rpcError(error.code, "Der Urlaub konnte nicht gespeichert werden."),
     };
   }
 
   revalidatePath(base(d.groupId), "layout");
-  return undefined;
+  redirect(`${base(d.groupId)}/urlaub/${d.tripId}`);
 }
 
 export async function createSettlementAction(formData: FormData): Promise<void> {

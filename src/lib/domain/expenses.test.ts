@@ -230,3 +230,53 @@ describe("buildShares", () => {
     expect(() => buildShares("equal", -1, ids(1))).toThrow();
   });
 });
+
+import { pairwiseDebts, summarizeFor } from "./expenses";
+
+describe("pairwiseDebts / summarizeFor", () => {
+  it("lists direct debts and nets opposite ones", () => {
+    const debts = pairwiseDebts(
+      [
+        { paidBy: "a", amountCents: 300, shares: { a: 100, b: 100, c: 100 } },
+        { paidBy: "b", amountCents: 100, shares: { a: 100 } },
+      ],
+      [],
+    );
+    expect(debts).toEqual([
+      { from: "c", to: "a", amountCents: 100 },
+    ]);
+  });
+  it("settlements reduce debts, overpaying flips the direction", () => {
+    const e = [{ paidBy: "a", amountCents: 200, shares: { a: 100, b: 100 } }];
+    expect(pairwiseDebts(e, [{ fromUser: "b", toUser: "a", amountCents: 40 }])).toEqual([{ from: "b", to: "a", amountCents: 60 }]);
+    expect(pairwiseDebts(e, [{ fromUser: "b", toUser: "a", amountCents: 100 }])).toEqual([]);
+    expect(pairwiseDebts(e, [{ fromUser: "b", toUser: "a", amountCents: 150 }])).toEqual([{ from: "a", to: "b", amountCents: 50 }]);
+  });
+  it("empty input and self payments", () => {
+    expect(pairwiseDebts([], [])).toEqual([]);
+    expect(pairwiseDebts([{ paidBy: "a", amountCents: 100, shares: { a: 100 } }], [])).toEqual([]);
+  });
+  it("personal totals equal the balance of the user (random)", () => {
+    let seed = 42;
+    const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    const users = ["a", "b", "c", "d", "e"];
+    for (let i = 0; i < 300; i++) {
+      const expenses = Array.from({ length: 1 + Math.floor(r() * 8) }, () => {
+        const amount = Math.floor(r() * 100000);
+        const part = users.filter(() => r() < 0.6);
+        if (part.length === 0) part.push("a");
+        return { paidBy: users[Math.floor(r() * 5)], amountCents: amount, shares: splitEqual(amount, part) };
+      });
+      const settlements = Array.from({ length: Math.floor(r() * 4) }, () => ({
+        fromUser: users[Math.floor(r() * 5)], toUser: users[Math.floor(r() * 5)], amountCents: Math.floor(r() * 5000),
+      }));
+      const bal = computeBalances(expenses, settlements);
+      const debts = pairwiseDebts(expenses, settlements);
+      for (const u of users) {
+        const s = summarizeFor(debts, u);
+        expect(s.totalOwedToMe - s.totalIOwe).toBe(bal[u] ?? 0);
+      }
+      expect(debts.every((d) => d.amountCents > 0 && d.from !== d.to)).toBe(true);
+    }
+  });
+});

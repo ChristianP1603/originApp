@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/auth/dal";
+import { getCurrentUser, requireGroup } from "@/lib/auth/dal";
+import { canAdministerGroup } from "@/lib/auth/roles";
 import {
   createGroupSchema,
   createInviteSchema,
   inviteTokenSchema,
   removeMemberSchema,
+  renameGroupSchema,
   revokeInviteSchema,
   setMemberRoleSchema,
 } from "@/lib/validation/groups";
@@ -159,4 +161,27 @@ export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+export async function renameGroupAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = renameGroupSchema.safeParse({
+    groupId: formData.get("groupId"),
+    name: formData.get("name") ?? "",
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { role } = await requireGroup(parsed.data.groupId);
+  if (!canAdministerGroup(role)) return { error: "Nur Besitzer und Admins können die Gruppe umbenennen." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("groups")
+    .update({ name: parsed.data.name })
+    .eq("id", parsed.data.groupId)
+    .select("id");
+  if (error || !data || data.length === 0) return { error: "Die Gruppe konnte nicht umbenannt werden." };
+
+  revalidatePath(`/g/${parsed.data.groupId}`, "layout");
+  revalidatePath("/gruppen");
+  return undefined;
 }
