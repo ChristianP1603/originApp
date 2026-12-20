@@ -93,3 +93,23 @@ export function toCsv(rows: readonly (readonly string[])[]): string {
   // BOM so that Excel detects UTF-8 (umlauts).
   return "\uFEFF" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n";
 }
+
+// --- Pie chart -------------------------------------------------------------
+
+export type PieSegment = { key: string; cents: number; fraction: number; start: number; end: number };
+
+/**
+ * Turns values into pie segments with start and end as a fraction of the full
+ * circle (0 to 1). Zero and negative values are skipped. Empty if the total is 0.
+ */
+export function pieSegments(rows: readonly { key: string; cents: number }[]): PieSegment[] {
+  const used = rows.filter((r) => r.cents > 0);
+  const total = used.reduce((a, r) => a + r.cents, 0);
+  if (total === 0) return [];
+  let acc = 0;
+  return used.map((r) => {
+    const start = acc;
+    acc += r.cents;
+    return { key: r.key, cents: r.cents, fraction: r.cents / total, start: start / total, end: acc / total };
+  });
+}

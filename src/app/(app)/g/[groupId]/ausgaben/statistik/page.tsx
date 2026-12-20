@@ -14,6 +14,7 @@ import { formatCents } from "@/lib/domain/money";
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from "@/lib/validation/expenses";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CategoryPie } from "./category-pie";
 
 export const metadata: Metadata = { title: "Ausgaben-Statistik" };
 
@@ -108,7 +109,7 @@ export default async function ExpenseStatsPage({
           <CardTitle>Nach Kategorie</CardTitle>
         </CardHeader>
         <CardContent>
-          <Bars rows={totalsByCategory(scoped).map((r) => ({ key: r.category, label: label(r.category), ...r }))} />
+          <CategoryPie rows={totalsByCategory(scoped).map((r) => ({ key: r.category, label: label(r.category), ...r }))} />
         </CardContent>
       </Card>
 
