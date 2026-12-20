@@ -1,7 +1,7 @@
 -- Expenses, trips, settlements. Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a8', 'anna@example.com', '{"full_name":"Anna"}'),
@@ -48,8 +48,12 @@ select throws_ok($$ insert into public.expenses (group_id, paid_by, amount_cents
   select id, '00000000-0000-0000-0000-0000000000a8', 100, 'direkt', '00000000-0000-0000-0000-0000000000a8' from g $$, '42501', null, 'no direct inserts');
 
 -- Settlements
+select pg_temp.login('00000000-0000-0000-0000-0000000000b8');
 select throws_ok($$ select public.create_settlement((select id from g), null,
-  '00000000-0000-0000-0000-0000000000b8','00000000-0000-0000-0000-0000000000c8', 100) $$, '42501', null, 'third party cannot record a payment');
+  '00000000-0000-0000-0000-0000000000a8','00000000-0000-0000-0000-0000000000c8', 100) $$, '42501', null, 'third party cannot record a payment');
+select pg_temp.login('00000000-0000-0000-0000-0000000000a8');
+select lives_ok($$ select public.create_settlement((select id from g), null,
+  '00000000-0000-0000-0000-0000000000b8','00000000-0000-0000-0000-0000000000c8', 100) $$, 'owner may record a payment between others');
 select lives_ok($$ select public.create_settlement((select id from g), null,
   '00000000-0000-0000-0000-0000000000b8','00000000-0000-0000-0000-0000000000a8', 100) $$, 'involved person can record a payment');
 select throws_ok($$ select public.create_settlement((select id from g), null,

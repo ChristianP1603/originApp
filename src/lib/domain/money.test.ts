@@ -17,7 +17,7 @@ describe("parseEuroToCents", () => {
     expect(parseEuroToCents(input)).toBe(cents);
   });
 
-  it.each(["", " ", "abc", "-5", "1,234", "12,345", "1..2", "1,2,3", "€", "1e3", "12.5.0"])(
+  it.each(["", " ", "abc", "-5", "1,234", "12,345", "1..2", "1,2,3", "€", "1e3", "12.5.0", "5 5", "1 0 0", "1 234,56", "€ 5"])(
     "rejects %j",
     (input) => {
       expect(parseEuroToCents(input)).toBeNull();
