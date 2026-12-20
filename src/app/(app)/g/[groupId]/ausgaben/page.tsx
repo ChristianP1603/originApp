@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { BarChart3, ChevronRight, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
 import { loadExpenseOverview } from "@/lib/data/expenses";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { OpenDebtsNotice } from "./open-debts-notice";
 import { BalancesCard, ExpenseList, MySummaryCard } from "./expense-views";
 import { NewExpense } from "./new-expense";
 import { TripForm } from "./trip-form";
@@ -20,6 +22,19 @@ export default async function AusgabenPage({ params }: PageProps<"/g/[groupId]/a
 
   return (
     <div className="flex flex-col gap-4">
+      <OpenDebtsNotice groupId={group.id} debts={data.debts} userId={user.id} names={names} link={false} />
+      <div className="flex flex-wrap gap-2">
+        <Button asChild size="sm" variant="outline">
+          <Link href={`/g/${group.id}/ausgaben/statistik`}>
+            <BarChart3 className="size-4" aria-hidden /> Statistik
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline">
+          <a href={`/g/${group.id}/ausgaben/export`} download>
+            <Download className="size-4" aria-hidden /> CSV exportieren
+          </a>
+        </Button>
+      </div>
       <MySummaryCard groupId={group.id} tripId={null} data={data} names={names} userId={user.id} />
       <BalancesCard groupId={group.id} tripId={null} data={data} names={names} />
 

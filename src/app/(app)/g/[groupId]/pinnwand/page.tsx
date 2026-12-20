@@ -14,6 +14,8 @@ import {
   togglePinAction,
 } from "@/lib/actions/pinboard";
 import Link from "next/link";
+import { loadExpenseOverview } from "@/lib/data/expenses";
+import { OpenDebtsNotice } from "../ausgaben/open-debts-notice";
 import { NewMenu } from "./new-menu";
 import { PollOptions } from "./poll-options";
 
@@ -33,6 +35,8 @@ export default async function PinboardPage({ params, searchParams }: PageProps<"
   const canPost = canManageEvents(role);
 
   const supabase = await createClient();
+  const expenses = await loadExpenseOverview(group.id, null);
+  const memberNames = new Map(expenses.members.map((m) => [m.id, m.name]));
   const { data: posts } = await supabase
     .from("pinboard_posts")
     .select("id, title, body, pinned, created_at, profiles(display_name)")
@@ -93,6 +97,7 @@ export default async function PinboardPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="flex flex-col gap-4">
+      <OpenDebtsNotice groupId={group.id} debts={expenses.debts} userId={user.id} names={memberNames} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Pinnwand</h1>
         {canPost && <NewMenu groupId={group.id} />}
