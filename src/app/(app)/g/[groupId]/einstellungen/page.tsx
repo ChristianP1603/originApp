@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { requireGroup } from "@/lib/auth/dal";
 import { ROLE_LABEL, canAdministerGroup, canAssignRoles } from "@/lib/auth/roles";
+import { loadExpenseOverview } from "@/lib/data/expenses";
+import { formatCents } from "@/lib/domain/money";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +13,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  leaveGroupAction,
   removeMemberAction,
   revokeInviteAction,
   setMemberRoleAction,
@@ -38,6 +39,9 @@ export default async function GroupSettingsPage({
   const canAssign = canAssignRoles(role);
 
   const supabase = await createClient();
+  const { balances } = isAdmin
+    ? await loadExpenseOverview(groupId, null)
+    : { balances: {} as Record<string, number> };
 
   const { data: members } = await supabase
     .from("group_members")
@@ -85,6 +89,12 @@ export default async function GroupSettingsPage({
                     {m.user_id === user.id && " (du)"}
                   </p>
                   <p className="text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</p>
+                  {isAdmin && (balances[m.user_id] ?? 0) !== 0 && (
+                    <p className="text-xs text-destructive">
+                      Offener Saldo: {formatCents(balances[m.user_id])}. Beim Entfernen bleiben seine
+                      Ausgaben erhalten.
+                    </p>
+                  )}
                 </div>
                 {canAssign && (m.role === "member" || m.role === "orga") && (
                   <form action={setMemberRoleAction}>
@@ -104,8 +114,11 @@ export default async function GroupSettingsPage({
                   <form action={removeMemberAction}>
                     <input type="hidden" name="groupId" value={group.id} />
                     <input type="hidden" name="userId" value={m.user_id} />
+                    {(balances[m.user_id] ?? 0) !== 0 && (
+                      <input type="hidden" name="force" value="1" />
+                    )}
                     <Button type="submit" variant="outline" size="sm">
-                      Entfernen
+                      {(balances[m.user_id] ?? 0) !== 0 ? "Trotzdem entfernen" : "Entfernen"}
                     </Button>
                   </form>
                 )}
@@ -147,15 +160,6 @@ export default async function GroupSettingsPage({
             </ul>
           </CardContent>
         </Card>
-      )}
-
-      {role !== "owner" && (
-        <form action={leaveGroupAction}>
-          <input type="hidden" name="groupId" value={group.id} />
-          <Button type="submit" variant="destructive">
-            Gruppe verlassen
-          </Button>
-        </form>
       )}
     </div>
   );

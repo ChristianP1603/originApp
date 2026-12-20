@@ -20,6 +20,7 @@ export type ExpenseRow = {
   category: string;
   note: string | null;
   createdBy: string;
+  needsReview: boolean;
   shares: Record<string, number>;
 };
 
@@ -56,7 +57,7 @@ export async function loadExpenseOverview(groupId: string, tripId: string | null
     supabase.from("trip_members").select("trip_id, user_id").eq("group_id", groupId),
     supabase
       .from("expenses")
-      .select("id, trip_id, paid_by, amount_cents, description, expense_date, category, note, created_by")
+      .select("id, trip_id, paid_by, amount_cents, description, expense_date, category, note, created_by, needs_review")
       .eq("group_id", groupId)
       .order("expense_date", { ascending: false })
       .order("created_at", { ascending: false }),
@@ -89,6 +90,7 @@ export async function loadExpenseOverview(groupId: string, tripId: string | null
     category: e.category,
     note: e.note,
     createdBy: e.created_by,
+    needsReview: e.needs_review,
     shares: sharesByExpense.get(e.id) ?? {},
   }));
   const allSettlements: SettlementRow[] = (settlements.data ?? []).map((s) => ({

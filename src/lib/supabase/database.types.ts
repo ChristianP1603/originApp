@@ -571,14 +571,14 @@ isOneToOne: false
                   Relationships: []
                 },"expenses": {
                   Row: {
-                    "amount_cents": number,"category": string,"created_at": string,"created_by": string,"description": string,"expense_date": string,"note": string | null,"group_id": string,"id": string,"paid_by": string,"trip_id": string | null
+                    "amount_cents": number,"category": string,"created_at": string,"created_by": string,"description": string,"expense_date": string,"needs_review": boolean,"note": string | null,"group_id": string,"id": string,"paid_by": string,"trip_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"category"?: string,"created_at"?: string,"created_by": string,"description": string,"expense_date"?: string,"note"?: string | null,"group_id": string,"id"?: string,"paid_by": string,"trip_id"?: string | null
+                    "amount_cents": number,"category"?: string,"created_at"?: string,"created_by": string,"description": string,"expense_date"?: string,"needs_review"?: boolean,"note"?: string | null,"group_id": string,"id"?: string,"paid_by": string,"trip_id"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"category"?: string,"created_at"?: string,"created_by"?: string,"description"?: string,"expense_date"?: string,"note"?: string | null,"group_id"?: string,"id"?: string,"paid_by"?: string,"trip_id"?: string | null
+                    "amount_cents"?: number,"category"?: string,"created_at"?: string,"created_by"?: string,"description"?: string,"expense_date"?: string,"needs_review"?: boolean,"note"?: string | null,"group_id"?: string,"id"?: string,"paid_by"?: string,"trip_id"?: string | null
                   }
                   Relationships: []
                 },"expense_shares": {
