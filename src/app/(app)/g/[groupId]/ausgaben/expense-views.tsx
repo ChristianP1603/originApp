@@ -19,11 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from "@/lib/validation/expenses";
 import { formatCents } from "@/lib/domain/money";
 import { summarizeFor } from "@/lib/domain/expenses";
-import {
-  createSettlementAction,
-  deleteExpenseAction,
-  deleteSettlementAction,
-} from "@/lib/actions/expenses";
+import { deleteExpenseAction, deleteSettlementAction } from "@/lib/actions/expenses";
+import { SettleButton } from "./settle-button";
 import type { ExpenseOverview } from "@/lib/data/expenses";
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
@@ -49,7 +46,10 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
-const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("de-DE", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
 
 /** Personal overview: totals and direct debts, like the Splitwise start page. */
 export function MySummaryCard({
@@ -85,7 +85,9 @@ export function MySummaryCard({
           </div>
           <div className="rounded-md border p-3">
             <dt className="text-xs text-muted-foreground">Gesamt</dt>
-            <dd className={`font-semibold tabular-nums ${net < 0 ? "text-destructive" : net > 0 ? "text-primary" : ""}`}>
+            <dd
+              className={`font-semibold tabular-nums ${net < 0 ? "text-destructive" : net > 0 ? "text-primary" : ""}`}
+            >
               {formatCents(net)}
             </dd>
           </div>
@@ -119,16 +121,14 @@ export function MySummaryCard({
                       </span>
                     </span>
                   </span>
-                  <form action={createSettlementAction}>
-                    <input type="hidden" name="groupId" value={groupId} />
-                    {tripId && <input type="hidden" name="tripId" value={tripId} />}
-                    <input type="hidden" name="fromUser" value={debt.from} />
-                    <input type="hidden" name="toUser" value={debt.to} />
-                    <input type="hidden" name="amountCents" value={debt.amountCents} />
-                    <Button type="submit" size="sm" variant="outline">
-                      Schulden beglichen
-                    </Button>
-                  </form>
+                  <SettleButton
+                    groupId={groupId}
+                    tripId={tripId}
+                    from={debt.from}
+                    to={debt.to}
+                    amountCents={debt.amountCents}
+                    amountLabel={formatCents(debt.amountCents)}
+                  />
                 </li>
               );
             })}
@@ -173,9 +173,7 @@ export function BalancesCard({
                 <span className="min-w-0 flex-1 truncate font-medium">{name(id)}</span>
                 <span className="text-right">
                   <span className="block text-xs text-muted-foreground">{cents > 0 ? "bekommt" : "schuldet"}</span>
-                  <span
-                    className={`font-semibold tabular-nums ${cents > 0 ? "text-primary" : "text-destructive"}`}
-                  >
+                  <span className={`font-semibold tabular-nums ${cents > 0 ? "text-primary" : "text-destructive"}`}>
                     {formatCents(Math.abs(cents))}
                   </span>
                 </span>
@@ -202,16 +200,14 @@ export function BalancesCard({
                     <span className="font-semibold tabular-nums">{formatCents(t.amountCents)}</span>
                   </span>
                   {isOrga && (
-                    <form action={createSettlementAction}>
-                      <input type="hidden" name="groupId" value={groupId} />
-                      {tripId && <input type="hidden" name="tripId" value={tripId} />}
-                      <input type="hidden" name="fromUser" value={t.from} />
-                      <input type="hidden" name="toUser" value={t.to} />
-                      <input type="hidden" name="amountCents" value={t.amountCents} />
-                      <Button type="submit" size="sm" variant="outline">
-                        Schulden beglichen
-                      </Button>
-                    </form>
+                    <SettleButton
+                      groupId={groupId}
+                      tripId={tripId}
+                      from={t.from}
+                      to={t.to}
+                      amountCents={t.amountCents}
+                      amountLabel={formatCents(t.amountCents)}
+                    />
                   )}
                 </li>
               ))}
@@ -241,16 +237,49 @@ export function ExpenseList({
   if (data.expenses.length === 0 && data.settlements.length === 0) {
     return <p className="text-sm text-muted-foreground">Noch keine Ausgaben erfasst.</p>;
   }
+  const renderSettlement = (s: ExpenseOverview["settlements"][number]) => (
+    <li key={`s-${s.id}`} className="flex items-start gap-3 p-3 text-sm">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+        <Banknote className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="font-medium">Ausgleich</p>
+          <p className="shrink-0 font-semibold tabular-nums">{formatCents(s.amountCents)}</p>
+        </div>
+        <p className="text-muted-foreground">
+          {name(s.fromUser)} an {name(s.toUser)} · {dateFormat.format(new Date(s.createdAt))}
+        </p>
+      </div>
+      {(canModerate || s.createdBy === userId) && (
+        <UndoButton action={deleteSettlementAction} groupId={groupId} id={s.id} />
+      )}
+    </li>
+  );
+  const entries = [
+    ...data.expenses.map((e) => ({
+      kind: "expense" as const,
+      date: e.expenseDate,
+      e,
+    })),
+    ...data.settlements.map((s) => ({
+      kind: "settlement" as const,
+      date: s.createdAt.slice(0, 10),
+      s,
+    })),
+  ].sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0));
   return (
     <ul className="flex flex-col divide-y rounded-md border bg-card">
-      {data.expenses.map((e) => {
+      {entries.map((entry) => {
+        if (entry.kind === "settlement") return renderSettlement(entry.s);
+        const e = entry.e;
         const who = Object.keys(e.shares);
         const Icon = CATEGORY_ICON[e.category] ?? Receipt;
         const label = (EXPENSE_CATEGORIES as readonly string[]).includes(e.category)
           ? CATEGORY_LABEL[e.category as (typeof EXPENSE_CATEGORIES)[number]]
           : e.category;
         return (
-          <li key={e.id} className="flex items-start gap-3 p-3 text-sm">
+          <li key={`e-${e.id}`} className="flex items-start gap-3 p-3 text-sm">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted" title={label}>
               <Icon className="size-4" aria-hidden />
             </span>
@@ -297,26 +326,28 @@ export function ExpenseList({
           </li>
         );
       })}
-      {data.settlements.map((s) => (
-        <li key={s.id} className="flex items-start gap-3 p-3 text-sm">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
-            <Banknote className="size-4" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="font-medium">Ausgleichszahlung</p>
-              <p className="shrink-0 font-semibold tabular-nums">{formatCents(s.amountCents)}</p>
-            </div>
-            <p className="text-muted-foreground">
-              {name(s.fromUser)} an {name(s.toUser)} · {dateFormat.format(new Date(s.createdAt))}
-            </p>
-          </div>
-          {(canModerate || s.createdBy === userId) && (
-            <DeleteButton action={deleteSettlementAction} groupId={groupId} id={s.id} label="Zahlung löschen" />
-          )}
-        </li>
-      ))}
     </ul>
+  );
+}
+
+/** Reverts a recorded payment; shown as text so the action is obvious. */
+function UndoButton({
+  action,
+  groupId,
+  id,
+}: {
+  action: (formData: FormData) => Promise<void>;
+  groupId: string;
+  id: string;
+}) {
+  return (
+    <form action={action}>
+      <input type="hidden" name="groupId" value={groupId} />
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" size="sm" variant="ghost" className="text-muted-foreground">
+        Rückgängig
+      </Button>
+    </form>
   );
 }
 
