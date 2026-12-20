@@ -7,7 +7,7 @@ export const MAX_AMOUNT_CENTS = 100_000_000; // 1,000,000.00 EUR
 /**
  * Parses user input such as "12", "12,5", "12,50" or "1.234,56" into cents.
  * Returns null for anything that is not a plain non-negative euro amount
- * with at most two decimals.
+ * with at most two decimals and not above MAX_AMOUNT_CENTS.
  */
 export function parseEuroToCents(input: string): number | null {
   const trimmed = input.trim().replace(/\s/g, "").replace(/€$/, "");
@@ -28,7 +28,7 @@ export function parseEuroToCents(input: string): number | null {
   const [whole, fraction = ""] = normalized.split(".");
   if (whole.length > 9) return null;
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return Number.isSafeInteger(cents) ? cents : null;
+  return Number.isSafeInteger(cents) && cents <= MAX_AMOUNT_CENTS ? cents : null;
 }
 
 /** Formats integer cents as "1.234,56 €" (negative: "-1.234,56 €"). */
