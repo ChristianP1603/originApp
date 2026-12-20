@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { loadExpenseOverview } from "@/lib/data/expenses";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, requireGroup } from "@/lib/auth/dal";
 import { canAdministerGroup } from "@/lib/auth/roles";
@@ -106,9 +107,15 @@ export async function removeMemberAction(formData: FormData): Promise<void> {
   });
   if (!parsed.success) return;
 
+  // Members with an open balance are only removed when explicitly confirmed.
+  if (formData.get("force") !== "1") {
+    const { balances } = await loadExpenseOverview(parsed.data.groupId, null);
+    if ((balances[parsed.data.userId] ?? 0) !== 0) return;
+  }
+
   const supabase = await createClient();
-  // RLS: admins may remove plain members, anyone may remove themselves
-  // (except the owner).
+  // RLS: only the owner or an admin may remove plain members; nobody can
+  // leave on their own.
   await supabase
     .from("group_members")
     .delete()
@@ -137,24 +144,6 @@ export async function setMemberRoleAction(formData: FormData): Promise<void> {
   if (error) console.error("set_member_role failed", error.code);
 
   revalidatePath(`/g/${parsed.data.groupId}`, "layout");
-}
-
-export async function leaveGroupAction(formData: FormData): Promise<void> {
-  const user = await getCurrentUser();
-  const parsed = removeMemberSchema.safeParse({
-    groupId: formData.get("groupId"),
-    userId: user.id,
-  });
-  if (!parsed.success) return;
-
-  const supabase = await createClient();
-  await supabase
-    .from("group_members")
-    .delete()
-    .eq("group_id", parsed.data.groupId)
-    .eq("user_id", user.id);
-
-  redirect("/gruppen");
 }
 
 export async function signOutAction(): Promise<void> {
