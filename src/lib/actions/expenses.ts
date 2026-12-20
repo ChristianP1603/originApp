@@ -6,6 +6,7 @@ import { requireGroup } from "@/lib/auth/dal";
 import { buildShares } from "@/lib/domain/expenses";
 import { createClient } from "@/lib/supabase/server";
 import {
+  commentSchema,
   createExpenseSchema,
   createSettlementSchema,
   createTripSchema,
@@ -242,4 +243,37 @@ export async function deleteSettlementAction(formData: FormData): Promise<void> 
 export async function deleteTripAction(formData: FormData): Promise<void> {
   const groupId = await deleteRow("trips", formData);
   if (groupId) redirect(base(groupId));
+}
+
+export async function addCommentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = commentSchema.safeParse({
+    groupId: formData.get("groupId"),
+    expenseId: formData.get("expenseId"),
+    body: formData.get("body") ?? "",
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  await requireGroup(parsed.data.groupId);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_expense_comment", {
+    p_expense_id: parsed.data.expenseId,
+    p_body: parsed.data.body,
+  });
+  if (error) return { error: "Der Kommentar konnte nicht gespeichert werden." };
+
+  revalidatePath(base(parsed.data.groupId), "layout");
+  return undefined;
+}
+
+export async function deleteCommentAction(formData: FormData): Promise<void> {
+  const ref = deleteRefSchema.safeParse({
+    groupId: formData.get("groupId"),
+    id: formData.get("id"),
+  });
+  if (!ref.success) return;
+  await requireGroup(ref.data.groupId);
+  const supabase = await createClient();
+  // RLS only lets the author or an organiser delete.
+  await supabase.from("expense_comments").delete().eq("id", ref.data.id).eq("group_id", ref.data.groupId);
+  revalidatePath(base(ref.data.groupId), "layout");
 }

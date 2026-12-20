@@ -116,3 +116,17 @@ export const updateExpenseSchema = createExpenseSchema.omit({ tripId: true }).ex
 });
 
 export const updateTripSchema = createTripSchema.extend({ tripId: z.uuid() });
+
+export const commentSchema = z.object({
+  groupId: z.uuid(),
+  expenseId: z.uuid(),
+  body: z
+    .string()
+    .transform((v) => v.replace(/\r\n/g, "\n").trim())
+    .pipe(
+      z
+        .string()
+        .min(1, { error: "Bitte gib einen Kommentar ein." })
+        .max(500, { error: "Der Kommentar darf höchstens 500 Zeichen lang sein." }),
+    ),
+});

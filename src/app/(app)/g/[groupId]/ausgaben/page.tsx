@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, ChevronRight, Download } from "lucide-react";
+import { Activity, BarChart3, ChevronRight, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { requireGroup } from "@/lib/auth/dal";
 import { canManageEvents } from "@/lib/auth/roles";
@@ -27,6 +27,11 @@ export default async function AusgabenPage({ params }: PageProps<"/g/[groupId]/a
         <Button asChild size="sm" variant="outline">
           <Link href={`/g/${group.id}/ausgaben/statistik`}>
             <BarChart3 className="size-4" aria-hidden /> Statistik
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline">
+          <Link href={`/g/${group.id}/ausgaben/aktivitaet`}>
+            <Activity className="size-4" aria-hidden /> Aktivität
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline">
