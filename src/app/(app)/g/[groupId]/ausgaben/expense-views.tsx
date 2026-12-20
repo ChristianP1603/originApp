@@ -3,6 +3,7 @@ import {
   Banknote,
   Bed,
   Car,
+  MessageSquare,
   Pencil,
   Receipt,
   ShoppingBag,
@@ -244,7 +245,12 @@ export function ExpenseList({
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="truncate font-medium">{e.description}</p>
+                <Link
+                  href={`/g/${groupId}/ausgaben/ausgabe/${e.id}`}
+                  className="truncate font-medium underline-offset-2 hover:underline"
+                >
+                  {e.description}
+                </Link>
                 <p className="shrink-0 font-semibold tabular-nums">{formatCents(e.amountCents)}</p>
               </div>
               <p className="text-muted-foreground">
@@ -256,6 +262,12 @@ export function ExpenseList({
                 {who.map(name).join(", ")}
               </p>
               {e.note && <p className="mt-1 whitespace-pre-line text-muted-foreground">{e.note}</p>}
+              <Link
+                href={`/g/${groupId}/ausgaben/ausgabe/${e.id}`}
+                className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:underline"
+              >
+                <MessageSquare className="size-3" aria-hidden /> Kommentare ({data.commentCounts[e.id] ?? 0})
+              </Link>
             </div>
             {(canModerate || e.createdBy === userId) && (
               <div className="flex shrink-0">

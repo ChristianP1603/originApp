@@ -90,3 +90,15 @@ describe("update schemas", () => {
     expect(updateTripSchema.safeParse({ groupId: G, tripId: U1, name: "A", memberIds: [] }).success).toBe(false);
   });
 });
+
+import { commentSchema } from "./expenses";
+
+describe("commentSchema", () => {
+  it("trims and limits", () => {
+    const r = commentSchema.safeParse({ groupId: G, expenseId: U1, body: "  hi  " });
+    expect(r.success && r.data.body).toBe("hi");
+    expect(commentSchema.safeParse({ groupId: G, expenseId: U1, body: "   " }).success).toBe(false);
+    expect(commentSchema.safeParse({ groupId: G, expenseId: U1, body: "a".repeat(501) }).success).toBe(false);
+    expect(commentSchema.safeParse({ groupId: G, expenseId: "x", body: "hi" }).success).toBe(false);
+  });
+});
