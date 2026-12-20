@@ -11,6 +11,7 @@ import {
   createSettlementSchema,
   createTripSchema,
   deleteRefSchema,
+  euroAmount,
   parseSplitValue,
   updateExpenseSchema,
   updateTripSchema,
@@ -213,6 +214,42 @@ export async function createSettlementAction(formData: FormData): Promise<void> 
     p_amount_cents: d.amountCents,
   });
   revalidatePath(base(d.groupId), "layout");
+}
+
+/**
+ * Manual payment entry for the signed-in person: either "I paid X" or
+ * "I received money from X". Other people's payments need an organiser and
+ * use the per-suggestion button instead.
+ */
+export async function recordSettlementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const amount = euroAmount.safeParse(String(formData.get("amount") ?? ""));
+  if (!amount.success) return { error: amount.error.issues[0].message };
+  const direction = formData.get("direction") === "received" ? "received" : "paid";
+  const other = String(formData.get("otherUser") ?? "");
+  const groupId = String(formData.get("groupId") ?? "");
+
+  const { user } = await requireGroup(groupId);
+  const parsed = createSettlementSchema.safeParse({
+    groupId,
+    tripId: optional(formData.get("tripId")),
+    fromUser: direction === "paid" ? user.id : other,
+    toUser: direction === "paid" ? other : user.id,
+    amountCents: String(amount.data),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_settlement", {
+    p_group_id: d.groupId,
+    p_trip_id: d.tripId,
+    p_from_user: d.fromUser,
+    p_to_user: d.toUser,
+    p_amount_cents: d.amountCents,
+  });
+  if (error) return { error: "Die Zahlung konnte nicht gespeichert werden." };
+  revalidatePath(base(d.groupId), "layout");
+  return { ok: true };
 }
 
 async function deleteRow(

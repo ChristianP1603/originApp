@@ -3,6 +3,7 @@ import {
   Banknote,
   Bed,
   Car,
+  ChevronDown,
   MessageSquare,
   Pencil,
   Receipt,
@@ -143,13 +144,18 @@ export function BalancesCard({
   tripId,
   data,
   names,
+  userId,
+  isOrga,
 }: {
   groupId: string;
   tripId: string | null;
   data: ExpenseOverview;
   names: Map<string, string>;
+  userId: string;
+  isOrga: boolean;
 }) {
   const name = (id: string) => names.get(id) ?? "Unbekannt";
+  const otherTransfers = data.transfers.filter((t) => t.from !== userId && t.to !== userId);
   const entries = Object.entries(data.balances).filter(([, v]) => v !== 0);
   return (
     <Card>
@@ -177,14 +183,17 @@ export function BalancesCard({
             ))}
           </ul>
         )}
-        {data.transfers.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium">Vereinfachter Ausgleich</h3>
-            <ul className="flex flex-col gap-2">
-              {data.transfers.map((t) => (
+        {otherTransfers.length > 0 && (
+          <details className="group rounded-md border">
+            <summary className="flex cursor-pointer list-none items-center justify-between p-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              Ausgleich zwischen anderen ({otherTransfers.length})
+              <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <ul className="flex flex-col gap-2 border-t p-3">
+              {otherTransfers.map((t) => (
                 <li
                   key={`${t.from}-${t.to}`}
-                  className="flex flex-col gap-2 rounded-md border p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-medium">{name(t.from)}</span>
@@ -192,20 +201,22 @@ export function BalancesCard({
                     <span className="font-medium">{name(t.to)}</span>
                     <span className="font-semibold tabular-nums">{formatCents(t.amountCents)}</span>
                   </span>
-                  <form action={createSettlementAction}>
-                    <input type="hidden" name="groupId" value={groupId} />
-                    {tripId && <input type="hidden" name="tripId" value={tripId} />}
-                    <input type="hidden" name="fromUser" value={t.from} />
-                    <input type="hidden" name="toUser" value={t.to} />
-                    <input type="hidden" name="amountCents" value={t.amountCents} />
-                    <Button type="submit" size="sm" variant="outline">
-                      Schulden beglichen
-                    </Button>
-                  </form>
+                  {isOrga && (
+                    <form action={createSettlementAction}>
+                      <input type="hidden" name="groupId" value={groupId} />
+                      {tripId && <input type="hidden" name="tripId" value={tripId} />}
+                      <input type="hidden" name="fromUser" value={t.from} />
+                      <input type="hidden" name="toUser" value={t.to} />
+                      <input type="hidden" name="amountCents" value={t.amountCents} />
+                      <Button type="submit" size="sm" variant="outline">
+                        Schulden beglichen
+                      </Button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
-          </div>
+          </details>
         )}
       </CardContent>
     </Card>

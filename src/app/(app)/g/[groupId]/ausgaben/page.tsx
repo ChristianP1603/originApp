@@ -8,6 +8,7 @@ import { loadExpenseOverview } from "@/lib/data/expenses";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OpenDebtsNotice } from "./open-debts-notice";
 import { BalancesCard, ExpenseList, MySummaryCard } from "./expense-views";
+import { SettlementForm } from "./settlement-form";
 import { NewExpense } from "./new-expense";
 import { TripForm } from "./trip-form";
 
@@ -43,8 +44,9 @@ export default async function AusgabenPage({ params }: PageProps<"/g/[groupId]/a
         </Button>
       </div>
       <ReviewNotice groupId={group.id} expenses={data.expenses} />
+      <NewExpense groupId={group.id} tripId={null} people={data.members} currentUserId={user.id} today={today} />
+      <SettlementForm groupId={group.id} tripId={null} people={data.members} currentUserId={user.id} />
       <MySummaryCard groupId={group.id} tripId={null} data={data} names={names} userId={user.id} />
-      <BalancesCard groupId={group.id} tripId={null} data={data} names={names} />
 
       <Card>
         <CardHeader>
@@ -78,7 +80,7 @@ export default async function AusgabenPage({ params }: PageProps<"/g/[groupId]/a
         </CardContent>
       </Card>
 
-      <NewExpense groupId={group.id} tripId={null} people={data.members} currentUserId={user.id} today={today} />
+      <BalancesCard groupId={group.id} tripId={null} data={data} names={names} userId={user.id} isOrga={canManageEvents(role)} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">Verlauf</h2>
