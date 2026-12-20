@@ -545,13 +545,82 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"trips": {
+                  Row: {
+                    "created_at": string,"created_by": string,"group_id": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"group_id": string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"group_id"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: []
+                },"trip_members": {
+                  Row: {
+                    "group_id": string,"trip_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "group_id": string,"trip_id": string,"user_id": string
+                  }
+                  Update: {
+                    "group_id"?: string,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: []
+                },"expenses": {
+                  Row: {
+                    "amount_cents": number,"category": string,"created_at": string,"created_by": string,"description": string,"expense_date": string,"note": string | null,"group_id": string,"id": string,"paid_by": string,"trip_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"category"?: string,"created_at"?: string,"created_by": string,"description": string,"expense_date"?: string,"note"?: string | null,"group_id": string,"id"?: string,"paid_by": string,"trip_id"?: string | null
+                  }
+                  Update: {
+                    "amount_cents"?: number,"category"?: string,"created_at"?: string,"created_by"?: string,"description"?: string,"expense_date"?: string,"note"?: string | null,"group_id"?: string,"id"?: string,"paid_by"?: string,"trip_id"?: string | null
+                  }
+                  Relationships: []
+                },"expense_shares": {
+                  Row: {
+                    "expense_id": string,"group_id": string,"share_cents": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expense_id": string,"group_id": string,"share_cents": number,"user_id": string
+                  }
+                  Update: {
+                    "expense_id"?: string,"group_id"?: string,"share_cents"?: number,"user_id"?: string
+                  }
+                  Relationships: []
+                },"settlements": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"created_by": string,"from_user": string,"group_id": string,"id": string,"to_user": string,"trip_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"created_by": string,"from_user": string,"group_id": string,"id"?: string,"to_user": string,"trip_id"?: string | null
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"created_by"?: string,"from_user"?: string,"group_id"?: string,"id"?: string,"to_user"?: string,"trip_id"?: string | null
+                  }
+                  Relationships: []
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "accept_invite":
+            "create_trip":
+{ Args: { "p_group_id": string,"p_member_ids": (string)[],"p_name": string }; Returns: string
+                           },
+"create_expense":
+{ Args: { "p_amounts": (number)[],"p_amount_cents": number,"p_category"?: string,"p_note"?: string | null,"p_description": string,"p_expense_date": string,"p_group_id": string,"p_paid_by": string,"p_trip_id": string | null,"p_user_ids": (string)[] }; Returns: string
+                           },
+"create_settlement":
+{ Args: { "p_amount_cents": number,"p_from_user": string,"p_group_id": string,"p_to_user": string,"p_trip_id": string | null }; Returns: string
+                           },
+"accept_invite":
 { Args: { "p_token": string }; Returns: string
                            },
 "add_flip7_round":

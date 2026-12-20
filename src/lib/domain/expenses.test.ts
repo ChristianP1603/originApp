@@ -199,3 +199,34 @@ describe("suggestTransfers", () => {
     expect(transfers.every((t) => t.amountCents > 0)).toBe(true);
   });
 });
+
+import { buildShares } from "./expenses";
+
+describe("buildShares", () => {
+  const ids = (...v: number[]) => v.map((value, i) => ({ id: `u${i}`, value }));
+  it("equal ignores values", () => {
+    expect(buildShares("equal", 100, ids(0, 0, 0))).toEqual({ shares: { u0: 34, u1: 33, u2: 33 } });
+  });
+  it("exact must add up", () => {
+    expect(buildShares("exact", 100, ids(60, 40))).toEqual({ shares: { u0: 60, u1: 40 } });
+    expect(buildShares("exact", 100, ids(60, 41))).toEqual({ error: "exact_mismatch" });
+    expect(buildShares("exact", 100, ids(100, 0))).toEqual({ shares: { u0: 100, u1: 0 } });
+  });
+  it("percent must be 100 percent and rounds exactly", () => {
+    expect(buildShares("percent", 100, ids(3333, 3333, 3334))).toEqual({ shares: { u0: 33, u1: 33, u2: 34 } });
+    expect(buildShares("percent", 100, ids(5000, 4000))).toEqual({ error: "percent_mismatch" });
+    const r = buildShares("percent", 1, ids(5000, 5000));
+    expect("shares" in r && sum(r.shares)).toBe(1);
+  });
+  it("shares are weights", () => {
+    expect(buildShares("shares", 1000, ids(1, 3))).toEqual({ shares: { u0: 250, u1: 750 } });
+    expect(buildShares("shares", 1000, ids(0, 0))).toEqual({ error: "zero_weights" });
+  });
+  it("rejects empty, duplicates, negative, float, invalid amount", () => {
+    expect(buildShares("equal", 100, [])).toEqual({ error: "no_participants" });
+    expect(buildShares("equal", 100, [{ id: "a", value: 0 }, { id: "a", value: 0 }])).toEqual({ error: "invalid_value" });
+    expect(buildShares("shares", 100, ids(-1, 2))).toEqual({ error: "invalid_value" });
+    expect(buildShares("shares", 100, ids(1.5, 2))).toEqual({ error: "invalid_value" });
+    expect(() => buildShares("equal", -1, ids(1))).toThrow();
+  });
+});

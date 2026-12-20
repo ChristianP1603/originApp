@@ -46,3 +46,12 @@ export function formatCents(cents: number): string {
 export function centsToInputValue(cents: number): string {
   return formatCents(cents).replace(" €", "").replace(/\./g, "");
 }
+
+/** Parses "33", "33,5" or "12.25" percent into basis points (1 % = 100). Max 100 %. */
+export function parsePercentToBasisPoints(input: string): number | null {
+  const t = input.trim().replace(/\s/g, "").replace(/%$/, "");
+  if (!/^\d{1,3}([.,]\d{1,2})?$/.test(t)) return null;
+  const [whole, fraction = ""] = t.replace(",", ".").split(".");
+  const bp = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return bp <= 10_000 ? bp : null;
+}
