@@ -1,9 +1,9 @@
 -- Expenses with a custom split that a new member or trip participant could not
 -- be added to automatically are flagged, so the app can point at them. The flag
 -- is cleared when the expense is edited.
-alter table public.expenses add column needs_review boolean not null default false;
+alter table public.expenses add column if not exists needs_review boolean not null default false;
 
-create function public.clear_expense_review_on_edit()
+create or replace function public.clear_expense_review_on_edit()
 returns trigger
 language plpgsql
 as $$
@@ -13,6 +13,7 @@ begin
 end;
 $$;
 
+drop trigger if exists expenses_clear_review on public.expenses;
 create trigger expenses_clear_review
   before update of paid_by, amount_cents, description, expense_date, category, note on public.expenses
   for each row execute function public.clear_expense_review_on_edit();
@@ -130,3 +131,20 @@ create trigger trip_members_include_in_expenses
   after insert on public.trip_members
   referencing new table as newt
   for each statement execute function public.include_new_trip_member_in_expenses();
+
+-- Safe to run on top of any earlier version of the new-member migrations:
+-- (re)create the group-join trigger and the member-removal policy.
+revoke execute on function public.include_new_member_in_expenses() from public, anon, authenticated;
+drop trigger if exists group_members_include_in_expenses on public.group_members;
+create trigger group_members_include_in_expenses
+  after insert on public.group_members
+  for each row execute function public.include_new_member_in_expenses();
+
+drop policy if exists "group_members_delete_self_or_admin" on public.group_members;
+drop policy if exists "group_members_delete_by_admin" on public.group_members;
+create policy "group_members_delete_by_admin" on public.group_members
+  for delete to authenticated
+  using (
+    role in ('member', 'orga')
+    and public.is_group_admin(group_id)
+  );
