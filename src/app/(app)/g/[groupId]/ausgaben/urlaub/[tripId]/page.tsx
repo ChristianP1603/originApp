@@ -10,6 +10,8 @@ import { BalancesCard, DeleteButton, ExpenseList, MySummaryCard } from "../../ex
 import { NewExpense } from "../../new-expense";
 import { TripForm } from "../../trip-form";
 
+import { ReviewNotice } from "../../review-notice";
+
 export const metadata: Metadata = { title: "Urlaub" };
 
 export default async function TripPage({ params }: PageProps<"/g/[groupId]/ausgaben/urlaub/[tripId]">) {
@@ -54,6 +56,7 @@ export default async function TripPage({ params }: PageProps<"/g/[groupId]/ausga
         </details>
       )}
 
+      <ReviewNotice groupId={group.id} expenses={data.expenses} />
       <MySummaryCard groupId={group.id} tripId={trip.id} data={data} names={names} userId={user.id} />
       <BalancesCard groupId={group.id} tripId={trip.id} data={data} names={names} />
 
