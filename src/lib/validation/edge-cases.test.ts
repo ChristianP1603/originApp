@@ -8,7 +8,7 @@ import { registerPhotoSchema } from "./photos";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 describe("flip7PointsSchema: unusual values", () => {
-  it.each(["1e2", "0x1F", "+5", "-0", "5.0", "5,5", "１２", "NaN", "Infinity", "1000", "99999999999999999999", "0 0", "٣"])(
+  it.each(["1e2", "0x1F", "+5", "--5", "-101", "5.0", "5,5", "１２", "NaN", "Infinity", "1000", "99999999999999999999", "0 0", "٣"])(
     "rejects %j",
     (value) => expect(flip7PointsSchema.safeParse(value).success).toBe(false),
   );
@@ -17,7 +17,7 @@ describe("flip7PointsSchema: unusual values", () => {
     expect(flip7PointsSchema.safeParse(value).success).toBe(false);
   });
 
-  it.each([["0", 0], ["007", 7], ["500", 500], ["\t42\n", 42]])("accepts %j", (value, expected) => {
+  it.each([["0", 0], ["-0", 0], ["-15", -15], ["-100", -100], ["007", 7], ["500", 500], ["\t42\n", 42]])("accepts %j", (value, expected) => {
     expect(flip7PointsSchema.parse(value)).toBe(expected);
   });
 

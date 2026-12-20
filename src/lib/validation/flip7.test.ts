@@ -11,7 +11,7 @@ describe("flip7PointsSchema", () => {
     },
   );
 
-  it.each(["-1", "1.5", "501", "abc", "1e3x"])("rejects %j", (input) => {
+  it.each(["--1", "-101", "1.5", "501", "abc", "1e3x"])("rejects %j", (input) => {
     expect(flip7PointsSchema.safeParse(input).success).toBe(false);
   });
 });

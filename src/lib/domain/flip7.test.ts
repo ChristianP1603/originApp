@@ -100,12 +100,34 @@ describe("evaluateGame", () => {
 });
 
 describe("isValidRoundPoints", () => {
-  it.each([0, 1, 63, 500])("accepts %d", (n) => {
+  it.each([-100, -15, 0, 1, 63, 500])("accepts %d", (n) => {
     expect(isValidRoundPoints(n)).toBe(true);
   });
 
-  it.each([-1, 1.5, 501, Number.NaN, Infinity])("rejects %d", (n) => {
+  it.each([-101, -1.5, 1.5, 501, Number.NaN, Infinity])("rejects %d", (n) => {
     expect(isValidRoundPoints(n)).toBe(false);
+  });
+});
+
+describe("negative round totals (Brutal mode)", () => {
+  it("lets totals drop below zero and ranks them last", () => {
+    const rounds = [{ scores: { a: -10, b: 5, c: 0 } }];
+    const standings = computeStandings(["a", "b", "c"], rounds);
+    expect(standings.map((s) => [s.playerId, s.total, s.rank])).toEqual([
+      ["b", 5, 1],
+      ["c", 0, 2],
+      ["a", -10, 3],
+    ]);
+  });
+
+  it("subtracts a negative round from the running total", () => {
+    const rounds = [{ scores: { a: 190, b: 50 } }, { scores: { a: -20, b: 30 } }];
+    expect(computeTotals(["a", "b"], rounds)).toEqual({ a: 170, b: 80 });
+    expect(evaluateGame(["a", "b"], rounds).status).toBe("running");
+  });
+
+  it("accepts negative scores in validateRound", () => {
+    expect(validateRound(["a"], { a: -15 })).toEqual({ ok: true, scores: { a: -15 } });
   });
 });
 
@@ -132,7 +154,7 @@ describe("validateRound", () => {
   });
 
   it("rejects invalid points", () => {
-    expect(validateRound(["a"], { a: -3 })).toEqual({
+    expect(validateRound(["a"], { a: -101 })).toEqual({
       ok: false,
       error: "invalid_points",
     });

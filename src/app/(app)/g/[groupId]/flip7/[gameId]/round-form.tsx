@@ -61,8 +61,7 @@ export function RoundForm({
               id={`score-${p.id}`}
               name={`score:${p.id}`}
               type="number"
-              inputMode="numeric"
-              min={0}
+              min={-100}
               max={500}
               step={1}
               placeholder="0"
